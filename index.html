@@ -2857,7 +2857,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
     const dueCards=due.map(x=>`<div class="card" style="margin-top:14px">
         <div class="caps">A week ago you wrote</div>
         <h2 style="margin-top:8px">${esc(x.text)}</h2>
-        <div class="caps" dir="rtl" style="margin-top:14px;font-size:13px">Still holding it?</div>
+        <div class="caps" style="margin-top:14px;font-size:13px">Still holding it?</div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn small" data-act="srHold" data-id="${x.id}">Still holding it</button>
           <button class="btn small ghost" data-act="srLet" data-id="${x.id}">I let it go</button>
@@ -2982,6 +2982,54 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
      +'<button class="btn small ghost" data-act="nav" data-k="steady">When it doesn't feel like it's happening</button>'
      +'<button class="btn small ghost" data-act="nav" data-k="surrender">Letting go</button>'
      +'<button class="btn small ghost" data-act="dqOpen">Today's question</button>'
+     +'</div></div>';
+   out+='<div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>';
+   return out;
+ };
+})();</script>
+<script>/*REOPENPROOF2*/(function(){
+ window.reopenGoalFromProof=function(id){
+   var p=(S.proof||[]).filter(function(x){return x.id===id;})[0];
+   if(!p||!p.goalId){ return; }
+   var g=(S.goals||[]).filter(function(x){return x.id===p.goalId;})[0];
+   if(!g){ toast('That goal is gone'); return; }
+   g.done=false;
+   S.proof=(S.proof||[]).filter(function(x){return x.goalId!==g.id;});
+   save(); render(); toast('Back on your Goals');
+ };
+ document.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('[data-act="proofReopen"]'):null;
+   if(b){ e.preventDefault(); e.stopPropagation(); window.reopenGoalFromProof(b.dataset.id); }
+ },true);
+ window.screenProof=function(){
+   var wall=(S.proof||[]).slice().sort(function(a,b){return String(b.at||'').localeCompare(String(a.at||''));});
+   var signs=(S.signs||[]).slice().reverse();
+   var wallRows=wall.map(function(p){
+     var back=(p.goalId&&(S.goals||[]).some(function(g){return g.id===p.goalId&&g.done;}))
+       ? '<button class="btn small ghost" data-act="proofReopen" data-id="'+p.id+'" style="margin-top:10px;padding:6px 10px">Put it back on Goals</button>' : '';
+     return '<div class="row-item"><div><div class="caps">'+ltDay(p.at)+'</div><div class="said" style="font-size:17px">'+esc(p.text)+'</div>'
+       +(p.note?'<div class="tiny muted" style="margin-top:4px">'+esc(p.note)+'</div>':'')+back+'</div>'
+       +'<button class="btn small ghost" data-act="delProof" data-id="'+p.id+'" style="margin-left:auto;padding:6px 10px">&times;</button></div>';
+   }).join('');
+   var signRows=signs.map(function(x){
+     return '<div class="row-item"><div><div class="said">'+esc(x.text)+'</div><div class="caps" style="margin-top:4px">'+ltDay(x.at)+'</div></div>'
+       +'<button class="btn small ghost" data-act="delSign" data-id="'+x.id+'" style="margin-left:auto;padding:6px 10px">&times;</button></div>';
+   }).join('');
+   var out='<h1>Proof</h1><p class="sub">What came true, and the signs along the way.</p>';
+   out+='<div class="card"><div class="caps">Came true</div>';
+   out+= wallRows ? '<div style="margin-top:10px">'+wallRows+'</div>'
+     : '<div class="note" style="margin-top:10px">Nothing here yet. When something happens, mark it done in Goals and it lands here with its date.</div>';
+   out+='<div style="margin-top:14px"><button class="btn ghost" data-act="proofAdd">Add something that came true</button></div></div>';
+   out+='<div class="card" style="margin-top:14px"><div class="row"><div><div class="caps">Signs</div><h2>Small things that point at it</h2>'
+     +'<div class="tiny muted">A name you kept hearing. A door opening. Write it the day it happens.</div></div>'
+     +'<button class="btn small" data-act="signAdd">Add</button></div>';
+   out+= signRows ? '<div style="margin-top:10px">'+signRows+'</div>' : '<div class="note" style="margin-top:10px">No signs written yet.</div>';
+   out+='</div>';
+   out+='<div class="card" style="margin-top:14px"><div class="caps">Also here</div>'
+     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+     +'<button class="btn small ghost" data-act="nav" data-k="steady">When it doesn&rsquo;t feel like it&rsquo;s happening</button>'
+     +'<button class="btn small ghost" data-act="nav" data-k="surrender">Letting go</button>'
+     +'<button class="btn small ghost" data-act="dqOpen">Today&rsquo;s question</button>'
      +'</div></div>';
    out+='<div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>';
    return out;
