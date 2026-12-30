@@ -243,6 +243,21 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .binding .ring i{position:absolute;left:50%;bottom:7px;width:12px;height:7.5px;margin-left:-6px;border-radius:50%;
   background:radial-gradient(circle at 40% 32%, #4a413c, #1b1714 78%);box-shadow:0 0 0 1.5px rgba(255,255,255,.75), 0 2px 3px rgba(60,40,35,.25)}
 .planner-page .crease{position:absolute;left:0;right:0;top:50%;bottom:auto;height:1px;margin-top:-.5px;width:auto;background:linear-gradient(90deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
+.lock{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(circle at 30% 12%, color-mix(in srgb, var(--accent-2) 45%, #fff) 0%, var(--bg) 62%)}
+.lock[hidden]{display:none}
+.lock .lock-inner{width:100%;max-width:330px;text-align:center}
+.lock .licon{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;font-size:24px;
+  background:rgba(255,255,255,.75);box-shadow:0 12px 30px -18px rgba(90,40,40,.6)}
+.lock h2{font-family:'Cormorant Garamond',serif;font-size:26px;margin:0 0 6px;color:var(--ink)}
+.lock .dots{display:flex;gap:14px;justify-content:center;margin:26px 0 10px}
+.lock .dots i{width:13px;height:13px;border-radius:50%;background:rgba(120,90,70,.16)}
+.lock .dots i.on{background:var(--accent)}
+.lock .link{background:none;border:none;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-top:6px;cursor:pointer}
+.lock .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+.lock .keypad button{background:rgba(255,255,255,.7);border:none;border-radius:50%;height:62px;font-family:'Jost',sans-serif;
+  font-size:21px;color:var(--ink);cursor:pointer;box-shadow:0 8px 18px -14px rgba(90,40,40,.5)}
+.lock .keypad button.ghost{background:none;box-shadow:none;font-size:13px;color:var(--muted)}
 .bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .bcell{aspect-ratio:1;border-radius:10px;border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.72);
   display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;font-family:'Jost',sans-serif;
@@ -280,6 +295,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
     <div class="brand">Ninthism</div>
     <div class="top-actions">
       <button class="icon-btn" id="modeBtn" title="Light or dark">◐</button>
+      <button class="icon-btn" id="lockBtn" data-act="lockSetup" title="App lock">&#128274;</button>
       <button class="icon-btn" id="themeBtn" title="Theme">✦</button>
     </div>
   </header>
@@ -298,6 +314,17 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 
 <div class="sheet" id="sheet"><div class="sheet-inner" id="sheetInner"></div></div>
 <div class="toast" id="toast"></div>
+
+<div class="lock" id="lockScreen" hidden>
+  <div class="lock-inner">
+    <div class="licon">&#128274;</div>
+    <h2>Private, just for you</h2>
+    <p class="sub" style="margin:0">Enter your passcode</p>
+    <div class="dots" id="lockDots"><i></i><i></i><i></i><i></i></div>
+    <button class="link" data-act="lforgot">Forgot passcode?</button>
+    <div class="keypad"><button data-act="lkey" data-k="1">1</button><button data-act="lkey" data-k="2">2</button><button data-act="lkey" data-k="3">3</button><button data-act="lkey" data-k="4">4</button><button data-act="lkey" data-k="5">5</button><button data-act="lkey" data-k="6">6</button><button data-act="lkey" data-k="7">7</button><button data-act="lkey" data-k="8">8</button><button data-act="lkey" data-k="9">9</button><button class="ghost" data-act="lclear">Clear</button><button data-act="lkey" data-k="0">0</button><button class="ghost" data-act="ldel">Del</button></div>
+  </div>
+</div>
 
 <script>
 /* ---------- blob store (audio) ---------- */
@@ -1696,6 +1723,25 @@ function openBingoSheet(i){
     </div>
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
 }
+let LUNLOCKED=false, LENTRY='';
+function hasLock(){ return !!(S.lock&&S.lock.code); }
+async function sha256hex(str){ const b=new TextEncoder().encode(str);
+  const d=await crypto.subtle.digest('SHA-256',b);
+  return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function lockPaint(){ const d=document.querySelector('#lockDots'); if(!d) return;
+  Array.from(d.querySelectorAll('i')).forEach((el,i)=>el.classList.toggle('on',i<LENTRY.length)); }
+function lockSync(){ const el=document.querySelector('#lockScreen'); if(!el) return;
+  el.hidden=!(hasLock()&&!LUNLOCKED); if(!el.hidden) lockPaint(); }
+function openLockSetup(){
+  const on=hasLock();
+  openSheet(`<h2>App lock</h2><p class="sub">${on?'A passcode is on. It stays on this phone and is never sent anywhere.':'Four digits. Kept on this phone only, never sent anywhere.'}</p>
+    <div class="caps">${on?'New passcode':'Passcode'}</div>
+    <input class="field" id="lc1" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" style="margin-top:8px">
+    ${on?'':`<div class="caps" style="margin-top:12px">Again</div><input class="field" id="lc2" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" style="margin-top:8px">`}
+    <div style="margin-top:14px"><button class="btn" data-act="lockSave">${on?'Save the new passcode':'Turn the lock on'}</button></div>
+    ${on?'<div style="margin-top:8px"><button class="btn ghost" data-act="lockOff">Turn the lock off</button></div>':''}
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
 function methodsCard(){
   return `<div class="card tight" data-act="nav" data-k="methods" style="cursor:pointer">
     <div class="row"><div><div class="caps">Methods</div><h2 style="font-size:18px">55 × 5 · 3 · 6 · 9 · scripting · whisper</h2>
@@ -1746,6 +1792,7 @@ function render(){
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
+  lockSync();
   if(view==='board') initBoardView();
   if(view==='planner') initPlanner();
   save();
@@ -1908,6 +1955,21 @@ document.addEventListener('click',e=>{
   if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
   if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
   if(act==='pPhoto'){ pAddPhotos(); return; }
+  if(act==='lockSetup'){ openLockSetup(); return; }
+  if(act==='lockSave'){ const a=($('#lc1')||{}).value||''; const b=hasLock()?'':(($('#lc2')||{}).value||'');
+    if(!/^[0-9]{4}$/.test(a)){ toast('Four digits'); return; }
+    if(!hasLock()&&a!==b){ toast('The two do not match'); return; }
+    sha256hex('ninthism:'+a).then(h=>{ S.lock={code:h}; save(); LUNLOCKED=true; closeSheet(); lockSync(); toast('Lock is on'); }); return; }
+  if(act==='lockOff'){ S.lock={code:''}; save(); LUNLOCKED=true; closeSheet(); lockSync(); toast('Lock is off'); return; }
+  if(act==='lkey'){ if(LENTRY.length>=4) return; LENTRY+=t.dataset.k; lockPaint();
+    if(LENTRY.length===4){ const tried=LENTRY; LENTRY='';
+      sha256hex('ninthism:'+tried).then(h=>{ if(h===((S.lock||{}).code||'')){ LUNLOCKED=true; lockPaint(); lockSync(); }
+        else { lockPaint(); toast('Not that one'); } }); } return; }
+  if(act==='ldel'){ LENTRY=LENTRY.slice(0,-1); lockPaint(); return; }
+  if(act==='lclear'){ LENTRY=''; lockPaint(); return; }
+  if(act==='lforgot'){ openSheet(`<h2>Forgot the passcode?</h2><p class="sub">There is no account and no server, so nothing can look it up. The only way back in is to turn the lock off, which clears the passcode. Your goals, pages and photos stay exactly as they are.</p>
+    <div style="margin-top:14px"><button class="btn" data-act="lockOff">Turn the lock off</button></div>
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Keep it on</button>`); return; }
   if(act==='bcell'){ openBingoSheet(+t.dataset.i); return; }
   if(act==='bSave'){ const el=document.querySelector('#bText'); const b=bingoData();
     b.cells[BED]=Object.assign({},b.cells[BED],{t:el?el.value.trim():''}); save(); closeSheet(); render(); return; }
