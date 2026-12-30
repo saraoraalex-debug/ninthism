@@ -2707,10 +2707,11 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>nav(b.dataset
 
 /* ---------- boot ---------- */
 if(!['peach','sky','roseblue','burgundy','lilac'].includes(S.theme)) S.theme='peach';
-migrateBoard();
-applyTheme();
-render();
-updateSleepLeft();
+window.__boot=['start view='+view];
+try{migrateBoard();window.__boot.push('migrated')}catch(e){window.__boot.push('MIGRATE_ERR '+e.message)}
+try{applyTheme();window.__boot.push('theme')}catch(e){window.__boot.push('THEME_ERR '+e.message)}
+try{render();window.__boot.push('rendered:'+document.getElementById('view').innerHTML.length)}catch(e){window.__boot.push('RENDER_ERR '+e.message+' | '+String(e.stack||'').split('\n')[1])}
+try{updateSleepLeft()}catch(e){window.__boot.push('SLEEP_ERR '+e.message)}
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 <script>(function NEWCODE(){
