@@ -219,6 +219,22 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
   border-radius:50% 50% 0 0/46% 46% 0 0;border:1px solid rgba(255,255,255,.34);opacity:.7;pointer-events:none}
 .hero-card{position:relative;overflow:hidden}
 .hero-card>*{position:relative;z-index:1}
+.planner-page{position:relative;width:100%;height:min(62vh,540px);border-radius:16px;overflow:hidden;touch-action:none;
+  background-color:#fdfaf4;background-image:radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);
+  box-shadow:0 22px 46px -26px rgba(90,40,40,.55), inset 0 0 0 1px rgba(120,80,60,.10)}
+.planner-page.grid{background-image:linear-gradient(rgba(120,90,70,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,70,.14) 1px,transparent 1px),radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);background-size:26px 26px,26px 26px,auto}
+.planner-page.dots{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.26) 1.1px, transparent 0),radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);background-size:24px 24px,auto}
+.planner-page canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.planner-page .rings{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-evenly;pointer-events:none;z-index:3}
+.planner-page .rings i{display:block;width:30px;height:9px;border-radius:6px;
+  background:linear-gradient(180deg,#f2eee7,#b9b2a8 42%,#847d74 58%,#d8d1c6);
+  box-shadow:0 1px 3px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8)}
+.planner-page .fold{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(120,90,70,.13);z-index:2;pointer-events:none}
+.pimg{position:absolute;border-radius:10px;overflow:hidden;touch-action:none;z-index:2;background:#efe9e1;
+  box-shadow:0 10px 22px -12px rgba(90,40,40,.55), 0 0 0 1px rgba(255,255,255,.6)}
+.pimg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.pimg .bres{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);
+  color:var(--accent);display:grid;place-items:center;font-size:11px;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .board-wrap{background-image:radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent) 0%, transparent 40%)}
 </style>
 </head>
@@ -703,7 +719,7 @@ async function startMusic(){
 }
 function stopMusic(){ try{ if(A.musicEl){ A.musicEl.pause(); } }catch(e){} }
 
-function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); if(v!=='board') BVI=false; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); if(v!=='board') BVI=false; if(v!=='planner') PC=null; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- screens ---------- */
 function screenToday(){
@@ -727,6 +743,7 @@ function screenToday(){
   ${gratitudeCard()}
 
   ${boardCard()}
+  ${plannerCard()}
   ${methodsCard()}
 
   <div class="card">
@@ -1139,7 +1156,7 @@ function addBoardPhotos(){
       try{ const u=URL.createObjectURL(f); const im=new Image(); im.src=u; await im.decode(); ar=(im.naturalHeight||1)/(im.naturalWidth||1)||1.33; URL.revokeObjectURL(u); }catch(e){}
       const hh=Math.round(W0*ar);
       let spot=freeSpot(W0,hh);
-      if(!spot){ growBoard(); spot=freeSpot(W0,hh); }
+      for(let t=0;!spot&&t<6;t++){ growBoard(); spot=freeSpot(W0,hh); }
       if(!spot) spot={x:50,y:Math.max(20,boardH()-hh-60)};
       try{ await putBlob('board:'+id,f); }catch(e){ toast('Could not save that photo'); continue; }
       S.board.push({id,x:spot.x,y:spot.y,w:W0,ar,note:''});
@@ -1284,6 +1301,154 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('pointercancel',e=>{ PT.delete(e.pointerId); if(PT.size<2) PINCH=null; if(BD){ BD=null; save(); } PAN=null; });
 
+/* ---------- planner ---------- */
+const PURL={};
+let PC=null, PDRAW=null, PB=null, UNDO=[];
+let PEN={color:'#5b3a30',w:3,erase:false};
+function planner(){
+  S.planner=S.planner||{pages:[],cur:0}; const P=S.planner;
+  if(!P.pages.length) P.pages.push({id:'p'+Date.now(),style:'dots',strokes:[],items:[]});
+  P.pages.forEach(p=>{ if(!Array.isArray(p.strokes)) p.strokes=[]; if(!Array.isArray(p.items)) p.items=[]; });
+  if(P.cur>=P.pages.length) P.cur=P.pages.length-1;
+  if(P.cur<0) P.cur=0;
+  return P;
+}
+function plannerCard(){
+  const P=planner();
+  return `<div class="card tight" data-act="nav" data-k="planner" style="cursor:pointer">
+    <div class="row"><div><div class="caps">Planner</div><h2 style="font-size:18px">${P.pages.length} page${P.pages.length===1?'':'s'} of paper</h2>
+    <div class="tiny muted">Write or draw with your finger</div></div><div class="icon-btn">›</div></div></div>`;
+}
+function screenPlanner(){
+  const P=planner(); const pg=P.pages[P.cur];
+  return `<h1>Planner</h1><p class="sub">Paper, your hand, your words.</p>
+  <div class="planner-page ${pg.style}" id="pPage">
+    <canvas id="pCanvas"></canvas>
+    ${(pg.items||[]).map(it=>`<div class="pimg" data-pimg="${it.id}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%">
+      <img data-pbid="${it.id}" alt=""><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
+    <div class="fold"></div>
+    <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="chip" data-act="pPrev">‹ Back</button>
+    <div class="tiny muted">Page ${P.cur+1} of ${P.pages.length}</div>
+    <button class="chip" data-act="pNext">Next ›</button>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="row"><div class="caps">Pen</div><div class="chip-row">
+      ${[2,4,7].map(w=>`<button class="chip ${PEN.w===w&&!PEN.erase?'on':''}" data-act="penSize" data-k="${w}" aria-label="Pen size"><span style="display:inline-block;width:${w+5}px;height:${w+5}px;border-radius:50%;background:currentColor;vertical-align:middle"></span></button>`).join('')}
+    </div></div>
+    <div class="row" style="margin-top:10px"><div class="caps">Ink</div><div class="chip-row">
+      ${['#5b3a30','#b03a5b','#2f6b5b','#3a5a8c','#8a7b6b'].map(c=>`<button class="chip ${PEN.color===c&&!PEN.erase?'on':''}" data-act="penColor" data-k="${c}" aria-label="Ink colour" style="width:28px;height:28px;padding:0;background:${c};border-color:${c}"></button>`).join('')}
+    </div></div>
+    <div class="chip-row" style="margin-top:12px">
+      <button class="chip ${PEN.erase?'on':''}" data-act="penErase">Eraser</button>
+      <button class="chip" data-act="pUndo">Undo</button>
+      <button class="chip" data-act="pPhoto">Photo</button>
+      <button class="chip" data-act="pAdd">Add page</button>
+      <button class="chip" data-act="pDel">Delete page</button>
+    </div>
+  </div>`;
+}
+async function planURL(id){ if(PURL[id]) return PURL[id]; const b=await getBlob('plan:'+id); if(!b) return null; PURL[id]=URL.createObjectURL(b); return PURL[id]; }
+function paintPlanner(){ document.querySelectorAll('img[data-pbid]').forEach(async el=>{ const u=await planURL(el.dataset.pbid); if(u&&el.src!==u) el.src=u; }); }
+function initPlanner(){
+  const cv=document.querySelector('#pCanvas'); if(!cv) return;
+  const wrap=cv.parentElement; const r=wrap.getBoundingClientRect(); if(!r.width) return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  cv.style.width=r.width+'px'; cv.style.height=r.height+'px';
+  PC={cv,ctx:cv.getContext('2d'),dpr,w:r.width,h:r.height,page:planner().pages[planner().cur]};
+  drawPlanner(); paintPlanner();
+}
+function drawPlanner(){
+  if(!PC) return; const {ctx,w,h,dpr,page}=PC;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  page.strokes.forEach(st=>drawStroke(st));
+}
+function drawStroke(st){
+  const {ctx,w,h}=PC; if(!st.p.length) return;
+  ctx.strokeStyle=st.c; ctx.lineWidth=st.w; ctx.lineCap='round'; ctx.lineJoin='round';
+  if(st.p.length===1){ ctx.beginPath(); ctx.arc(st.p[0][0]*w,st.p[0][1]*h,st.w/2,0,Math.PI*2); ctx.fillStyle=st.c; ctx.fill(); return; }
+  ctx.beginPath();
+  st.p.forEach((pt,i)=>{ const x=pt[0]*w,y=pt[1]*h; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+}
+function pushUndo(){ const P=planner(); UNDO.push(JSON.stringify(P.pages[P.cur].strokes)); if(UNDO.length>40) UNDO.shift(); }
+function pAddPhotos(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true;
+  inp.onchange=async()=>{
+    const files=[...inp.files]; if(!files.length) return;
+    const P=planner(); const pg=P.pages[P.cur];
+    let n=0;
+    for(const f of files){
+      const id='pi'+Date.now()+Math.random().toString(36).slice(2,6);
+      let ar=1.33;
+      try{ const u=URL.createObjectURL(f); const im=new Image(); im.src=u; await im.decode(); ar=(im.naturalHeight||1)/(im.naturalWidth||1)||1.33; URL.revokeObjectURL(u); }catch(e){}
+      try{ await putBlob('plan:'+id,f); }catch(e){ toast('Could not save that photo'); continue; }
+      const k=pg.items.length;
+      pg.items.push({id,x:6+(k%2)*44,y:8+(k%3)*26,w:44,ar});
+      n++;
+    }
+    save(); render(); toast(n===1?'Photo added':n+' photos added');
+  };
+  inp.click();
+}
+document.addEventListener('pointerdown',e=>{
+  const cv=e.target.closest('#pCanvas'); if(!cv||!PC) return;
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  pushUndo();
+  PDRAW={pts:[[x,y]],er:PEN.erase};
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  if(PEN.erase){ erasePlan(x,y); return; }
+  PC.ctx.strokeStyle=PEN.color; PC.ctx.lineWidth=PEN.w; PC.ctx.lineCap='round'; PC.ctx.lineJoin='round';
+  PC.ctx.beginPath(); PC.ctx.moveTo(x*r.width,y*r.height);
+});
+document.addEventListener('pointermove',e=>{
+  if(!PDRAW||!PC) return;
+  const r=PC.cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  PDRAW.pts.push([x,y]);
+  if(PEN.erase){ erasePlan(x,y); return; }
+  PC.ctx.lineTo(x*r.width,y*r.height); PC.ctx.stroke();
+});
+document.addEventListener('pointerup',()=>{
+  if(!PDRAW||!PC) return; const d=PDRAW; PDRAW=null;
+  if(d.er){ save(); return; }
+  PC.page.strokes.push({c:PEN.color,w:PEN.w,p:d.pts});
+  save();
+});
+function erasePlan(x,y){
+  const page=PC.page; const rad=0.045; let hit=false;
+  page.strokes=page.strokes.filter(st=>{
+    const close=st.p.some(pt=>Math.hypot(pt[0]-x,pt[1]-y)<rad);
+    if(close) hit=true; return !close;
+  });
+  if(hit) drawPlanner();
+}
+document.addEventListener('pointerdown',e=>{
+  const img=e.target.closest('[data-pimg]'); if(!img) return;
+  const page=img.closest('#pPage'); if(!page) return;
+  const pg=planner().pages[planner().cur]; const it=(pg.items||[]).find(x=>x.id===img.dataset.pimg); if(!it) return;
+  PB={mode:e.target.closest('[data-presize]')?'resize':'move',it,el:img,r:page.getBoundingClientRect(),sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w};
+  try{ img.setPointerCapture(e.pointerId); }catch(err){}
+});
+document.addEventListener('pointermove',e=>{
+  if(!PB) return;
+  const dx=e.clientX-PB.sx, dy=e.clientY-PB.sy;
+  if(PB.mode==='move'){
+    PB.it.x=Math.max(-10,Math.min(94,PB.x0+dx/PB.r.width*100));
+    PB.it.y=Math.max(-10,Math.min(94,PB.y0+dy/PB.r.height*100));
+    PB.el.style.left=PB.it.x+'%'; PB.el.style.top=PB.it.y+'%';
+  } else {
+    PB.it.w=Math.max(10,Math.min(100,PB.w0+dx/PB.r.width*100));
+    PB.el.style.width=PB.it.w+'%';
+  }
+});
+document.addEventListener('pointerup',()=>{ if(PB){ PB=null; save(); } });
+document.addEventListener('pointercancel',()=>{ PDRAW=null; if(PB){ PB=null; save(); } });
+
 /* ---------- methods ---------- */
 const METHODS=[
  {id:'m55',name:'55 × 5',sub:'55 repetitions a day, five days',target:55},
@@ -1390,12 +1555,13 @@ function screenMoon(){
 function render(){
   applyTheme();
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','methods','method'].includes(view)&&b.dataset.nav==='today')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','methods','method'].includes(view)&&b.dataset.nav==='today')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,methods:screenMethods,method:screenMethod,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   if(view==='board') initBoardView();
+  if(view==='planner') initPlanner();
   save();
 }
 
@@ -1551,6 +1717,19 @@ document.addEventListener('click',e=>{
     if(!confirm('Remove this photo? Its note goes with it.')) return;
     S.board=(S.board||[]).filter(x=>x.id!==it.id); delBlob('board:'+it.id); delete BURL[it.id];
     save(); closeSheet(); render(); toast('Photo removed'); return; }
+  if(act==='penSize'){ PEN.w=+t.dataset.k; PEN.erase=false; render(); return; }
+  if(act==='penColor'){ PEN.color=t.dataset.k; PEN.erase=false; render(); return; }
+  if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
+  if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
+  if(act==='pPhoto'){ pAddPhotos(); return; }
+  if(act==='pPrev'){ const P=planner(); P.cur=Math.max(0,P.cur-1); save(); render(); return; }
+  if(act==='pNext'){ const P=planner(); P.cur=Math.min(P.pages.length-1,P.cur+1); save(); render(); return; }
+  if(act==='pAdd'){ openPageSheet(); return; }
+  if(act==='pDel'){ const P=planner(); if(P.pages.length<2){ toast('Keep one page'); return; }
+    if(!confirm('Delete this page? Everything on it goes with it.')) return;
+    const pg=P.pages[P.cur]; (pg.items||[]).forEach(it=>{ delBlob('plan:'+it.id); delete PURL[it.id]; });
+    P.pages.splice(P.cur,1); P.cur=Math.max(0,P.cur-1); UNDO=[]; save(); render(); toast('Page deleted'); return; }
+  if(act==='pStyle'){ const P=planner(); P.pages.push({id:'p'+Date.now(),style:t.dataset.k,strokes:[],items:[]}); P.cur=P.pages.length-1; UNDO=[]; save(); closeSheet(); render(); toast('New page'); return; }
   if(act==='methOpen'){ METH=t.dataset.id||'m55'; nav('method'); return; }
   if(act==='methTap'){ const id=t.dataset.id||METH; const m=methData(id); const k=todayKey();
     m.counts[k]=(+m.counts[k]||0)+1; if(navigator.vibrate) navigator.vibrate(8); save(); render(); return; }
@@ -1658,6 +1837,15 @@ function openStepSheet(k,id,from){
       <button class="chip" data-act="stepDown">Move down</button>
       <button class="chip" data-act="stepDel">Delete</button></div>`:''}
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
+function openPageSheet(){
+  openSheet(`<h2>New page</h2><p class="sub">Pick the paper.</p>
+    <div class="chip-row">
+      <button class="chip" data-act="pStyle" data-k="blank">Blank</button>
+      <button class="chip" data-act="pStyle" data-k="grid">Grid</button>
+      <button class="chip" data-act="pStyle" data-k="dots">Dotted</button>
+    </div>
+    <div style="height:12px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
 }
 let CH={id:null,goalId:null};
 function openChallengeSheet(id){
