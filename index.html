@@ -152,7 +152,7 @@ nav.tabs button.on svg{stroke-width:1.9}
 .fitem:last-child{border-bottom:none}
 .fitem .ok{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
 body.wide .wrap{max-width:1180px;padding-left:22px;padding-right:22px}
-.board-wrap{position:relative;width:100%;height:min(70vh,720px);border-radius:24px;overflow:hidden;touch-action:none;cursor:grab;
+.board-wrap{position:relative;width:100%;height:min(74vh,820px);border-radius:24px;overflow:hidden;touch-action:none;cursor:grab;
   background:color-mix(in srgb, var(--bg-2) 78%, transparent);border:1px solid var(--line);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .board{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;
@@ -1047,7 +1047,7 @@ function initBoardView(force){
   if(BVI&&!force) return;
   const r=wrap.getBoundingClientRect(); if(!r.width) return;
   const fit=Math.min(r.width/BW,r.height/BH)*0.96;
-  if(fit>=0.4){ BV.s=fit; BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-BH*BV.s)/2; }
+  if(r.width>=760||fit>=0.4){ BV.s=fit; BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-BH*BV.s)/2; }
   else { BV.s=0.55; BV.tx=10; BV.ty=10; }
   BVI=true; applyBoardView();
 }
