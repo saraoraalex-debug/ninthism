@@ -46,7 +46,7 @@ html,body{margin:0;padding:0;color:var(--ink);font-family:var(--ui);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{min-height:100dvh;background:transparent;
   transition:background .5s ease, color .4s ease}
-.wrap{max-width:520px;margin:0 auto;padding:0 18px calc(148px + env(safe-area-inset-bottom));}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px calc(120px + env(safe-area-inset-bottom));}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) 0 6px}
 .brand{font-family:var(--display);font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted)}
 .top-actions{display:flex;gap:8px}
@@ -104,11 +104,10 @@ nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-in
   border-radius:26px;padding:10px 6px;background:color-mix(in srgb, var(--card) 82%, transparent);box-shadow:0 20px 40px -26px rgba(80,30,40,.5);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line)}
 
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;
-  width:60px;height:60px;border-radius:50%;border:none;cursor:pointer;
+.fab{flex:0 0 auto;width:52px;height:52px;margin:-18px 2px 0;border-radius:50%;border:none;cursor:pointer;
   background:linear-gradient(160deg, var(--accent-2), var(--accent));color:#fff;font-size:26px;line-height:1;
-  box-shadow:0 16px 30px -12px rgba(120,40,60,.65);display:grid;place-items:center;transition:transform .18s ease}
-.fab:active{transform:translateX(-50%) scale(.95)}
+  box-shadow:0 14px 26px -12px rgba(120,40,60,.7);display:grid;place-items:center;transition:transform .18s ease}
+.fab:active{transform:scale(.94)}
 nav.tabs button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;
   font-size:10px;letter-spacing:.06em;cursor:pointer;padding:6px 8px;border-radius:14px;transition:.25s}
 nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -167,10 +166,10 @@ nav.tabs button.on svg{stroke-width:1.9}
   <main id="view"></main>
 </div>
 
-<button class="fab" id="fab" data-act="newGoal" aria-label="New goal">+</button>
 <nav class="tabs" id="tabs">
   <button data-nav="today" class="on"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="3.4"/></svg>Today</button>
   <button data-nav="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.6"/></svg>Goals</button>
+  <button class="fab" id="fab" data-act="newGoal" aria-label="New goal">+</button>
   <button data-nav="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Sound</button>
   <button data-nav="journals"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6"/></svg>Journals</button>
   <button data-nav="progress"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Progress</button>
