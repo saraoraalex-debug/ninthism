@@ -1395,6 +1395,42 @@ document.addEventListener('pointercancel',e=>{ PT.delete(e.pointerId); if(PT.siz
 const PURL={};
 let PC=null, PDRAW=null, PB=null, UNDO=[];
 let PEN={color:'#5b3a30',w:3,erase:false};
+/* ---------- journal ---------- */
+let JDAY=null;
+function jkey(){ return JDAY||todayKey(); }
+function jtext(k){ const j=S.journal||{}; return j[k]||''; }
+function jlbl(k){ return new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }
+function jshift(k,n){ const d=new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); const x=d.toLocaleDateString('en-CA'); return x>todayKey()?todayKey():x; }
+function jdays(){ const j=S.journal||{}; const out=[];
+  for(let i=0;i<=7;i++) out.push(new Date(Date.now()-i*864e5).toLocaleDateString('en-CA'));
+  Object.keys(j).filter(k=>!out.includes(k)&&(j[k]||'').trim()).sort().reverse().forEach(k=>out.push(k));
+  return out; }
+function jcount(){ const j=S.journal||{}; return Object.keys(j).filter(k=>(j[k]||'').trim()).length; }
+function journalCard(){
+  const n=jcount();
+  return `<div class="card tight" data-act="nav" data-k="journal" style="cursor:pointer">
+    <div class="row"><div><div class="caps">Journal</div><h2 style="font-size:18px">${n?n+' day'+(n===1?'':'s')+' written':'A page for every day'}</h2>
+    <div class="tiny muted">Write freely, kept by date</div></div><div class="icon-btn">\u203a</div></div></div>`;
+}
+function screenJournal(){
+  const k=jkey(); const isToday=k===todayKey();
+  return `<button class="back" data-act="nav" data-k="planner">\u2039 Planner</button>
+  <h1>Journal</h1><p class="sub">A page for every day. Write in any language.</p>
+  <div class="row" style="align-items:center;gap:8px;margin:6px 0 10px">
+    <button class="chip" data-act="jPrev" aria-label="Previous day">\u2039</button>
+    <div style="text-align:center;flex:1"><div class="caps">${isToday?'Today':'\u00a0'}</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:17px">${jlbl(k)}</div></div>
+    <button class="chip" data-act="jNext" aria-label="Next day" ${isToday?'style="opacity:.35"':''}>\u203a</button>
+  </div>
+  <div class="card"><textarea class="field" data-act="jIn" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write anything\u2026" style="width:100%;min-height:230px;line-height:1.65;resize:vertical">${esc(jtext(k))}</textarea></div>
+  <div class="caps" style="margin:16px 0 8px">Past days</div>
+  <div class="card tight">
+    ${jdays().map(d=>{ const txt=(jtext(d)||'').trim(); const sn=txt?txt.split('\n')[0].slice(0,46):'empty page';
+      return `<div class="row" data-act="jDay" data-k="${d}" style="cursor:pointer;padding:11px 0;border-bottom:1px solid rgba(120,90,70,.10)">
+        <div><div style="font-size:14px">${jlbl(d)}</div><div class="tiny muted">${esc(sn)}</div></div>
+        <div class="icon-btn">\u203a</div></div>`; }).join('')}
+  </div>`;
+}
 function planner(){
   S.planner=S.planner||{pages:[],cur:0}; const P=S.planner;
   if(!P.pages.length) P.pages.push({id:'p'+Date.now(),style:'blank',strokes:[],items:[]});
@@ -1445,6 +1481,7 @@ function screenPlanner(){
       <button class="chip" data-act="pDel">Delete page</button>
     </div>
   </div>
+  ${journalCard()}
   <div class="card tight" data-act="nav" data-k="bingo" style="cursor:pointer;margin-top:12px">
     <div class="row"><div><div class="caps">2027 Bingo</div><h2 style="font-size:18px">${(()=>{const b=bingoData();const d=b.cells.filter(c=>c.done).length;return d?d+' of 25 done':'Twenty-five squares for 2027';})()}</h2></div><div class="icon-btn">›</div></div>
   </div>`;
@@ -1879,7 +1916,7 @@ function render(){
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -1905,6 +1942,9 @@ document.addEventListener('click',e=>{
     save();
     return;
   }
+  if(act==='jPrev'){ JDAY=jshift(jkey(),-1); render(); return; }
+  if(act==='jNext'){ JDAY=jshift(jkey(),1); render(); return; }
+  if(act==='jDay'){ JDAY=t.dataset.k; render(); return; }
   if(act==='step'){ const d=day(); d.steps=d.steps||{}; d.steps[t.dataset.k]=!d.steps[t.dataset.k];
     t.classList.toggle('done',!!d.steps[t.dataset.k]);
     d.ticks=Object.values(d.steps).filter(Boolean).length; save();
@@ -2147,6 +2187,7 @@ document.addEventListener('input',e=>{
     if(ambFile(S.sound.bg)){ if(AMB.el&&!AMB.el.paused) AMB.el.volume=Math.min(0.7,S.sound.back*0.8); }
     else if(A.playing) startSound(); }
   if(act==='cropZoom'){ CR.s=+t.value; const f=document.querySelector('#cropFrame'); if(f) f.style.backgroundSize=CR.s+'% auto'; }
+  if(act==='jIn'){ S.journal=S.journal||{}; S.journal[jkey()]=t.value; save(); return; }
   if(act==='methAff'){ const m=methData(t.dataset.id); m.aff=t.value; save(); }
   if(act==='gratIn'){ const i=+t.dataset.i; const a=gratDay(); a[i]=t.value; save(); const c=document.querySelector('#gratCount'); if(c) c.textContent=gratDone()+'/3'; }
   if(act==='moonNew'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].intention=t.value; save(); }
