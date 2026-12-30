@@ -814,18 +814,27 @@ function stopMusic(){ try{ if(A.musicEl){ A.musicEl.pause(); } }catch(e){} }
 function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); if(v!=='board') BVI=false; if(v!=='planner') PC=null; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- screens ---------- */
-function practiceCard(){
+function pracStats(){
   const k=todayKey();
   const m55=+((methData('m55').counts||{})[k])||0;
   const gd=gratDone(); const jw=(jtext(k)||'').trim().length>0; const st=streak();
-  const done=(m55>0?1:0)+(gd>0?1:0)+(jw?1:0);
-  const row=(label,state,act,key,ok)=>`<div class="row" data-act="${act}" data-k="${key}" data-id="${key}" style="cursor:pointer;padding:13px 0;border-top:1px solid rgba(120,90,70,.10)">
-    <div><div style="font-size:14.5px">${label}</div><div class="tiny muted">${state}</div></div>
+  return {m55,gd,jw,st,done:(m55>0?1:0)+(gd>0?1:0)+(jw?1:0)};
+}
+function refreshPractice(){
+  const p=pracStats();
+  const h=document.querySelector('#pracHead'); if(h) h.textContent=p.done+' of 3 done'+(p.st>0?' \u00b7 '+p.st+'-day streak':'');
+  const r=document.querySelector('#prac55'); if(r) r.textContent=p.m55?p.m55+' of 55 repeats today':'Not started yet';
+}
+function practiceCard(){
+  const k=todayKey();
+  const p=pracStats(); const m55=p.m55, gd=p.gd, jw=p.jw, st=p.st, done=p.done;
+  const row=(label,state,act,key,ok,sid)=>`<div class="row" data-act="${act}" data-k="${key}" data-id="${key}" style="cursor:pointer;padding:13px 0;border-top:1px solid rgba(120,90,70,.10)">
+    <div><div style="font-size:14.5px">${label}</div><div class="tiny muted" ${sid?'id="'+sid+'"':''}>${state}</div></div>
     <div style="display:flex;align-items:center;gap:10px"><div class="tiny" style="color:var(--accent)">${ok?'\u2713':''}</div><div class="icon-btn">\u203a</div></div></div>`;
   return `<div class="card">
     <div class="caps">Today's practice</div>
-    <h2 style="font-size:18px;margin-bottom:2px">${done} of 3 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
-    ${row('55 \u00d7 5', m55?m55+' of 55 repeats today':'Not started yet','methOpen','m55',m55>0)}
+    <h2 id="pracHead" style="font-size:18px;margin-bottom:2px">${done} of 3 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
+    ${row('55 \u00d7 5', m55?m55+' of 55 repeats today':'Not started yet','methOpen','m55',m55>0,'prac55')}
     ${row('Gratitude', gd+' of 3 written','nav','gratitude',gd>0)}
     ${row('Journal', jw?'Written today':'Not written yet','nav','journal',jw)}
   </div>`;
@@ -1975,11 +1984,13 @@ document.addEventListener('click',e=>{
   const act=t.dataset.act;
   if(act==='tap'){
     const d=day(); d.reps++; S.totalReps++;
+    { const mm=methData('m55'); mm.counts[todayKey()]=(+mm.counts[todayKey()]||0)+1; }
     const g=goal(); if(g){ g.count=(g.count||0)+1; }
     const num=t.querySelector('#bigCount')||document.querySelector('#bigCount');
     if(num) num.textContent=d.reps;
     const tot=document.querySelector('#totalReps'); if(tot) tot.textContent=S.totalReps;
     t.classList.add('pulse'); setTimeout(()=>t.classList.remove('pulse'),600);
+    refreshPractice();
     if(navigator.vibrate) navigator.vibrate(8);
     save();
     return;
