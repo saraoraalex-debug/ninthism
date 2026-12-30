@@ -151,6 +151,13 @@ nav.tabs button.on svg{stroke-width:1.9}
 .fitem{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .fitem:last-child{border-bottom:none}
 .fitem .ok{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+.board{position:relative;width:100%;height:430px;border-radius:22px;overflow:hidden;touch-action:none;
+  background:color-mix(in srgb, var(--bg-2) 72%, transparent);border:1px solid var(--line)}
+.bimg{position:absolute;border-radius:14px;overflow:hidden;touch-action:none;cursor:grab;
+  box-shadow:0 16px 34px -18px rgba(90,40,40,.6);background:var(--bg-2)}
+.bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bimg .bres{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.88);
+  color:var(--accent);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:nwse-resize;touch-action:none}
 .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .imgs img,.imgs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--bg-2);display:grid;place-items:center;color:var(--muted);font-size:22px;cursor:pointer}
 .slider{width:100%;accent-color:var(--accent);height:26px}
@@ -238,6 +245,8 @@ const blank=()=>({
   audio:[],
   challenges:[],
   gratitude:{},
+  board:[],
+  methods:{},
   totalReps:0
 });
 let S=load();
@@ -682,6 +691,9 @@ function screenToday(){
 
   ${gratitudeCard()}
 
+  ${boardCard()}
+  ${methodsCard()}
+
   <div class="card">
     <div class="row"><div><h2>The 3 · 6 · 9</h2><div class="tiny muted">Three taps, three times a day</div></div>
       <div class="caps"><span id="stepCount">${steps.filter(([k])=>d.steps&&d.steps[k]).length}</span>/3</div></div>
@@ -984,6 +996,156 @@ function screenGratitude(){
   :`<div class="card"><div class="note">The days you fill will collect here.</div></div>`}`;
 }
 
+/* ---------- vision board ---------- */
+const BURL={};
+async function boardURL(id){ if(BURL[id]) return BURL[id]; const b=await getBlob('board:'+id); if(!b) return null; BURL[id]=URL.createObjectURL(b); return BURL[id]; }
+function paintBoard(){
+  document.querySelectorAll('img[data-bid]').forEach(async el=>{ const u=await boardURL(el.dataset.bid); if(u&&el.src!==u) el.src=u; });
+}
+function boardItem(id){ return (S.board||[]).find(b=>b.id===id); }
+function boardCard(){
+  const n=(S.board||[]).length;
+  return `<div class="card tight" data-act="nav" data-k="board" style="cursor:pointer">
+    <div class="row"><div><div class="caps">Vision board</div><h2 style="font-size:18px">${n?n+' photo'+(n===1?'':'s')+' on the board':'Add photos of what you want'}</h2></div>
+    <div class="icon-btn">›</div></div></div>`;
+}
+function screenBoard(){
+  const items=S.board||[];
+  return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
+  <h1>Vision board</h1><p class="sub">Photos, and what you want from each one.</p>
+  ${items.length?`<div class="board" id="board">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%">
+      <img data-bid="${b.id}" alt=""><div class="bres" data-bresize="${b.id}">⤢</div></div>`).join('')}</div>
+    <div class="note" style="margin-top:10px">Drag a photo to move it. The corner handle resizes it. Tap a photo to write what you want from it.</div>
+    <div style="margin-top:12px"><button class="btn ghost" data-act="bAdd">Add photos</button></div>`
+   :`<div class="card"><div class="note">A blank board. Add photos of what you want, then tap each one and write what it is for.</div>
+     <div style="margin-top:14px"><button class="btn" data-act="bAdd">Add photos</button></div></div>`}`;
+}
+function addBoardPhotos(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true;
+  inp.onchange=async()=>{
+    const files=[...inp.files]; if(!files.length) return;
+    S.board=S.board||[]; let n=0;
+    for(const f of files){
+      const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
+      try{ await putBlob('board:'+id,f); }catch(e){ toast('Could not save that photo'); continue; }
+      const c=S.board.length;
+      S.board.push({id,x:6+(c%3)*27,y:6+(c%4)*21,w:40,note:''});
+      n++;
+    }
+    save(); render(); toast(n===1?'Photo added':n+' photos added');
+  };
+  inp.click();
+}
+let BN={id:null};
+function openBoardNote(id){
+  const it=boardItem(id); if(!it) return; BN={id};
+  openSheet(`<h2>What you want from this</h2><p class="sub">Your words, any language.</p>
+    <img id="bNoteImg" data-bid="${id}" style="width:100%;border-radius:16px;margin-bottom:12px;background:var(--bg-2)">
+    <textarea class="field" id="bNote" dir="auto" autocorrect="off" spellcheck="false" placeholder="What is this photo for? What exactly do you want?">${esc(it.note||'')}</textarea>
+    <div style="height:14px"></div><button class="btn" data-act="bSave">Save</button>
+    <div class="chip-row" style="margin-top:12px"><button class="chip" data-act="bDel">Remove photo</button></div>
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Close</button>`);
+  paintBoard();
+}
+let BD=null;
+document.addEventListener('pointerdown',e=>{
+  const img=e.target.closest('[data-bimg]'); if(!img) return;
+  const box=document.querySelector('#board'); if(!box) return;
+  const it=boardItem(img.dataset.bimg); if(!it) return;
+  const r=box.getBoundingClientRect();
+  if(!r.width) return;
+  const h=e.target.closest('[data-bresize]');
+  BD={mode:h?'resize':'move',it,el:img,r,sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w,moved:false};
+  try{ img.setPointerCapture(e.pointerId); }catch(err){}
+});
+document.addEventListener('pointermove',e=>{
+  if(!BD) return;
+  const dx=e.clientX-BD.sx, dy=e.clientY-BD.sy;
+  if(Math.abs(dx)>6||Math.abs(dy)>6) BD.moved=true;
+  if(BD.mode==='move'){
+    BD.it.x=Math.max(-6,Math.min(94,BD.x0+dx/BD.r.width*100));
+    BD.it.y=Math.max(-6,Math.min(94,BD.y0+dy/BD.r.height*100));
+    BD.el.style.left=BD.it.x+'%'; BD.el.style.top=BD.it.y+'%';
+  } else {
+    BD.it.w=Math.max(14,Math.min(96,BD.w0+dx/BD.r.width*100));
+    BD.el.style.width=BD.it.w+'%';
+  }
+});
+document.addEventListener('pointerup',()=>{
+  if(!BD) return; const b=BD; BD=null;
+  if(b.mode==='move'&&!b.moved){ openBoardNote(b.it.id); return; }
+  if(b.moved) save();
+});
+document.addEventListener('pointercancel',()=>{ if(BD){ BD=null; save(); } });
+
+/* ---------- methods ---------- */
+const METHODS=[
+ {id:'m55',name:'55 × 5',sub:'55 repetitions a day, five days',target:55},
+ {id:'m369',name:'3 · 6 · 9',sub:'Three in the morning, six at midday, nine at night',target:18},
+ {id:'script',name:'Scripting',sub:'Write it as if it already happened',target:1},
+ {id:'whisper',name:'Whisper',sub:'Say it under your breath, three times, three times a day',target:9}
+];
+let METH='m55';
+function methData(id){ S.methods=S.methods||{}; const m=S.methods[id]||(S.methods[id]={aff:'',start:'',counts:{}}); if(!m.counts) m.counts={}; return m; }
+function methAff(id){ const m=methData(id); if(!m.aff){ const g=goal(); m.aff=(g&&g.affirmation)||''; } return m.aff; }
+function m55Day(){ const m=methData('m55'); if(!m.start) m.start=todayKey(); const st=new Date(m.start+'T12:00:00'); const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12); return Math.floor((t-st)/864e5)+1; }
+function m369(k){ const m=methData('m369'); const c=m.counts[k||todayKey()]; return (typeof c==='object'&&c)?c:{}; }
+function methProgress(d){
+  const m=methData(d.id); const k=todayKey();
+  if(d.id==='m55') return (+m.counts[k]||0)+' of 55 today · day '+Math.min(5,Math.max(1,m55Day()));
+  if(d.id==='m369'){ const c=m369(); return (((+c.a||0)+(+c.b||0)+(+c.c||0))+' of 18 today'); }
+  return (+m.counts[k]||0)+' of '+(d.target||1)+' today';
+}
+function screenMethods(){
+  return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
+  <h1>Methods</h1><p class="sub">Four ways to repeat it. Each one has its own counter.</p>
+  ${METHODS.map(d=>`<div class="card tight" data-act="methOpen" data-id="${d.id}" style="cursor:pointer">
+    <div class="row"><div><div class="caps">${esc(d.name)}</div><h2 style="font-size:18px">${esc(d.sub)}</h2>
+    <div class="tiny muted">${methProgress(d)}</div></div><div class="icon-btn">›</div></div></div>`).join('')}`;
+}
+function screenMethod(){
+  const def=METHODS.find(x=>x.id===METH)||METHODS[0]; const id=def.id;
+  const m=methData(id); const k=todayKey();
+  const aff=`<div class="card"><div class="caps">Your words</div>
+    <textarea class="field" data-act="methAff" data-id="${id}" dir="auto" autocorrect="off" spellcheck="false" placeholder="The line this method runs on" style="margin-top:8px;min-height:80px">${esc(methAff(id))}</textarea>
+    <div class="note" style="margin-top:8px">This is the line you repeat, write or whisper. Change it any time.</div></div>`;
+  let body='';
+  if(id==='m55'){
+    const d=m55Day(); const n=+m.counts[k]||0; const over=d>5;
+    body=`<div class="card">
+      <div class="row"><div><div class="caps">${over?'Five days done':'Day '+Math.max(1,d)+' of 5'}</div><h2>55 today</h2></div><div class="tiny muted">${n}/55</div></div>
+      <div class="bar"><i style="width:${Math.min(100,Math.round(n/55*100))}%"></i></div>
+      <div class="circle-wrap"><button class="circle" data-act="methTap" data-id="m55" style="width:168px;height:168px"><div style="text-align:center"><div class="num">${n}</div><div class="lbl">Tap to repeat</div></div></button></div>
+      ${over?`<div class="note" style="margin-top:10px">The five days are behind you.</div><div style="margin-top:10px"><button class="btn ghost" data-act="m55Restart">Start again today</button></div>`:''}
+    </div>`;
+  } else if(id==='m369'){
+    const c=m369(); const rows=[['a','Morning',3],['b','Midday',6],['c','Night',9]];
+    body=`<div class="card"><div class="caps">Today</div><h2>Three, six, nine</h2>
+      ${rows.map(([key,label,t])=>`<div class="row" style="margin-top:14px"><div><div class="label">${label}</div>
+        <div class="tiny muted">${(+c[key]||0)} of ${t}</div></div>
+        <button class="btn small" data-act="m369Tap" data-k="${key}" data-t="${t}">+1</button></div>`).join('')}
+      <div class="note" style="margin-top:14px">Three in the morning, six at midday, nine at night.</div></div>`;
+  } else {
+    const n=+m.counts[k]||0; const target=def.target||1;
+    const days=Object.keys(m.counts).filter(x=>(+m.counts[x]||0)>0).length;
+    body=`<div class="card">
+      <div class="row"><div><div class="caps">Today</div><h2>${id==='script'?'Write it once':'Nine whispers'}</h2></div><div class="tiny muted">${n}/${target}</div></div>
+      <div class="bar"><i style="width:${Math.min(100,Math.round(n/target*100))}%"></i></div>
+      <div style="margin-top:14px"><button class="btn" data-act="methTap" data-id="${id}">${n?'One more':'Mark it done'}</button></div>
+      <div class="tiny muted" style="margin-top:10px">${days} day${days===1?'':'s'} with this method</div>
+    </div>`;
+  }
+  return `<button class="back" data-act="nav" data-k="methods">‹ Methods</button>
+  <h1>${esc(def.name)}</h1><p class="sub">${esc(def.sub)}</p>
+  ${body}
+  ${aff}`;
+}
+function methodsCard(){
+  return `<div class="card tight" data-act="nav" data-k="methods" style="cursor:pointer">
+    <div class="row"><div><div class="caps">Methods</div><h2 style="font-size:18px">55 × 5 · 3 · 6 · 9 · scripting · whisper</h2>
+    <div class="tiny muted">Each one has its own counter</div></div><div class="icon-btn">›</div></div></div>`;
+}
+
 function screenChallenges(){
   const list=chals();
   const act=list.filter(c=>!chalFinished(c));
@@ -1021,10 +1183,11 @@ function screenMoon(){
 /* ---------- render ---------- */
 function render(){
   applyTheme();
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(view==='moon'&&b.dataset.nav==='today')||(view==='gratitude'&&b.dataset.nav==='today')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','methods','method'].includes(view)&&b.dataset.nav==='today')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
+  paintBoard();
   save();
 }
 
@@ -1163,6 +1326,19 @@ document.addEventListener('click',e=>{
   if(act==='cDel'){ const c=chalById(CH.id); if(!c) return;
     if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
     S.challenges=chals().filter(x=>x.id!==c.id); resyncChalDays(); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
+  if(act==='bAdd'){ addBoardPhotos(); return; }
+  if(act==='bSave'){ const it=boardItem(BN.id); if(it){ it.note=(($('#bNote')||{}).value)||''; save(); } closeSheet(); render(); toast('Saved'); return; }
+  if(act==='bDel'){ const it=boardItem(BN.id); if(!it) return;
+    if(!confirm('Remove this photo? Its note goes with it.')) return;
+    S.board=(S.board||[]).filter(x=>x.id!==it.id); delBlob('board:'+it.id); delete BURL[it.id];
+    save(); closeSheet(); render(); toast('Photo removed'); return; }
+  if(act==='methOpen'){ METH=t.dataset.id||'m55'; nav('method'); return; }
+  if(act==='methTap'){ const id=t.dataset.id||METH; const m=methData(id); const k=todayKey();
+    m.counts[k]=(+m.counts[k]||0)+1; if(navigator.vibrate) navigator.vibrate(8); save(); render(); return; }
+  if(act==='m369Tap'){ const m=methData('m369'); const k=todayKey(); const c=Object.assign({},m369(k));
+    const key=t.dataset.k, tgt=+t.dataset.t; c[key]=Math.min(tgt,(+c[key]||0)+1); m.counts[k]=c;
+    if(navigator.vibrate) navigator.vibrate(8); save(); render(); return; }
+  if(act==='m55Restart'){ const m=methData('m55'); m.start=todayKey(); m.counts={}; save(); render(); toast('Day one'); return; }
   if(act==='routineSheet'){ openRoutineSheet(); return; }
   if(act==='closeSheet'){ closeSheet(); return; }
 });
@@ -1177,6 +1353,7 @@ document.addEventListener('input',e=>{
   if(act==='back'){ S.sound.back=+t.value; save();
     if(ambFile(S.sound.bg)){ if(AMB.el&&!AMB.el.paused) AMB.el.volume=Math.min(0.7,S.sound.back*0.8); }
     else if(A.playing) startSound(); }
+  if(act==='methAff'){ const m=methData(t.dataset.id); m.aff=t.value; save(); }
   if(act==='gratIn'){ const i=+t.dataset.i; const a=gratDay(); a[i]=t.value; save(); const c=document.querySelector('#gratCount'); if(c) c.textContent=gratDone()+'/3'; }
   if(act==='moonNew'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].intention=t.value; save(); }
   if(act==='moonRelease'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].release=t.value; save(); }
