@@ -237,6 +237,7 @@ const blank=()=>({
   },
   audio:[],
   challenges:[],
+  gratitude:{},
   totalReps:0
 });
 let S=load();
@@ -253,7 +254,7 @@ function goal(){
 }
 
 /* ---------- streak ---------- */
-function activeDays(){ return Object.keys(S.days).filter(d=>{const x=S.days[d]; return x.reps>0||x.ticks>0||routineDone(x)>0||x.chal;}).sort(); }
+function activeDays(){ return Object.keys(S.days).filter(d=>{const x=S.days[d]; return x.reps>0||x.ticks>0||routineDone(x)>0||x.chal||gratDone(d)>0;}).sort(); }
 function routineDone(x){ const r=x.routine||{}; const n=o=>o&&!Array.isArray(o)?Object.values(o).filter(Boolean).length:0; return n(r.morning)+n(r.day)+n(r.night); }
 function streak(){
   const set=new Set(activeDays()); let n=0; const d=new Date();
@@ -679,6 +680,8 @@ function screenToday(){
 
   ${challengeTodayCard()}
 
+  ${gratitudeCard()}
+
   <div class="card">
     <div class="row"><div><h2>The 3 · 6 · 9</h2><div class="tiny muted">Three taps, three times a day</div></div>
       <div class="caps"><span id="stepCount">${steps.filter(([k])=>d.steps&&d.steps[k]).length}</span>/3</div></div>
@@ -948,6 +951,39 @@ function screenProgress(){
     <div class="note" style="margin-top:12px">Two freezes a month, refilled on the first. A freeze keeps the streak alive on a day you miss.</div></div>`;
 }
 
+/* ---------- gratitude ---------- */
+function gratDay(k){ k=k||todayKey(); const g=S.gratitude||(S.gratitude={}); if(!Array.isArray(g[k])) g[k]=['','','']; return g[k]; }
+function gratDone(k){ k=k||todayKey(); const a=(S.gratitude||{})[k]; return Array.isArray(a)?a.filter(x=>(x||'').trim()).length:0; }
+function gratRows(k){
+  const a=gratDay(k); const ph=['One thing','Someone','One small thing'];
+  return [0,1,2].map(i=>`<input class="field" data-act="gratIn" data-i="${i}" dir="auto" autocorrect="off" spellcheck="false" placeholder="${ph[i]}" value="${esc(a[i]||'')}">`).join('<div style="height:8px"></div>');
+}
+function gratitudeCard(){
+  return `<div class="card">
+    <div class="row"><div><div class="caps">Gratitude</div><h2>Three things today</h2></div>
+      <div class="tiny muted" id="gratCount">${gratDone()}/3</div></div>
+    <div style="margin-top:12px">${gratRows(todayKey())}</div>
+    <div class="tiny muted" data-act="nav" data-k="gratitude" style="text-align:center;margin-top:10px;cursor:pointer">Past days ›</div>
+  </div>`;
+}
+function screenGratitude(){
+  const g=S.gratitude||{}; const tk=todayKey();
+  const past=Object.keys(g).filter(k=>k!==tk&&gratDone(k)>0).sort().reverse();
+  return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
+  <h1>Gratitude</h1><p class="sub">Three things a day, in your own words.</p>
+  <div class="card">
+    <div class="row"><div><div class="caps">Today</div><h2 style="font-size:19px">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2></div>
+      <div class="tiny muted" id="gratCount">${gratDone()}/3</div></div>
+    <div style="margin-top:12px">${gratRows(tk)}</div>
+  </div>
+  ${past.length?`<div class="card"><div class="caps" style="margin-bottom:4px">Past days</div>
+    ${past.map((k,ix)=>`<div style="padding:11px 0;${ix<past.length-1?'border-bottom:1px solid var(--line)':''}">
+      <div class="tiny muted" style="margin-bottom:5px">${new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+      ${(g[k]||[]).filter(x=>(x||'').trim()).map(x=>`<div class="label" dir="auto" style="font-size:14px;line-height:1.5">${esc(x)}</div>`).join('')}
+    </div>`).join('')}</div>`
+  :`<div class="card"><div class="note">The days you fill will collect here.</div></div>`}`;
+}
+
 function screenChallenges(){
   const list=chals();
   const act=list.filter(c=>!chalFinished(c));
@@ -985,9 +1021,9 @@ function screenMoon(){
 /* ---------- render ---------- */
 function render(){
   applyTheme();
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(view==='moon'&&b.dataset.nav==='today')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(view==='moon'&&b.dataset.nav==='today')||(view==='gratitude'&&b.dataset.nav==='today')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   save();
 }
@@ -1141,6 +1177,7 @@ document.addEventListener('input',e=>{
   if(act==='back'){ S.sound.back=+t.value; save();
     if(ambFile(S.sound.bg)){ if(AMB.el&&!AMB.el.paused) AMB.el.volume=Math.min(0.7,S.sound.back*0.8); }
     else if(A.playing) startSound(); }
+  if(act==='gratIn'){ const i=+t.dataset.i; const a=gratDay(); a[i]=t.value; save(); const c=document.querySelector('#gratCount'); if(c) c.textContent=gratDone()+'/3'; }
   if(act==='moonNew'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].intention=t.value; save(); }
   if(act==='moonRelease'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].release=t.value; save(); }
 });
