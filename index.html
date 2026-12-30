@@ -3147,16 +3147,15 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     (S.affs||[]).forEach(function(a){ add('Affirmations','Affirmation',a,'','','affs',''); });
     (S.vision||[]).forEach(function(v){ add('Vision','Vision note',v.title||v.body,v.title?v.body:'',dstr(v.date),'vision',''); });
     (S.letters||[]).forEach(function(l){ if(!l.sealed) add('Letters','Letter you opened',l.body,'',l.openOn||'','letters',''); });
-    var r=S.routine||{};
-    ['morning','day','night'].forEach(function(k){ (r[k]||[]).forEach(function(it){ add('Routine','Routine',it.text,'','','today',''); }); });
     return out;
   }
   var ROWS=[];
   function esc2(x){ return (typeof esc==='function')?esc(x):String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function startHtml(){
     var n=ROWS.length;
+    if(!n) return '<div class="card"><div class="note">Nothing written yet. When you add a goal, a sign or a line in your journal, it shows up here.</div></div>';
     return '<div class="card"><div class="caps">What it looks through</div>'
-      +'<div class="note" style="margin-top:8px">'+n+' things you have written: goals and their affirmations, the proof wall, signs, what I want, letting go, journal entries, your morning and night answers, already done, instant manifestation, affirmations, vision notes and your routine.</div>'
+      +'<div class="note" style="margin-top:8px">'+n+' things you have written: goals and their affirmations, the proof wall, signs, what I want, letting go, journal entries, your morning and night answers, already done, instant manifestation, affirmations and vision notes.</div>'
       +'<div class="tiny muted" style="margin-top:10px">Letters you have sealed stay closed until their day. They are not searched.</div></div>';
   }
   function resultsHtml(q){
@@ -3170,7 +3169,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var shown=0;
     groups.forEach(function(g){
       var list=seen[g];
-      out+='<div style="margin:22px 0 2px;border-top:1px solid rgba(120,90,70,.14);padding-top:12px"><span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.78">'+esc2(g)+'</span><span style="font-size:10.5px;letter-spacing:.1em;opacity:.5;margin-left:8px">'+list.length+'</span></div>';
+      out+='<div style="margin:22px 0 2px;border-top:1px solid rgba(120,90,70,.14);padding-top:12px"><span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.78">'+esc2(g)+'</span><span style="font-size:10.5px;letter-spacing:.1em;opacity:.5;margin-left:10px">\u00b7 '+list.length+'</span></div>';
       list.slice(0,25).forEach(function(r){
         shown++;
         out+='<div data-act="srGo" data-k="'+esc2(r.k)+'" data-g="'+esc2(r.id)+'" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px 0;border-bottom:1px solid rgba(120,90,70,.08)">'
