@@ -1946,6 +1946,7 @@ function lockHero(cls){
   const h=document.querySelector('#lockHero'); if(!h) return;
   h.classList.remove('open','closed','shake');
   if(cls) h.classList.add(cls);
+  if(cls==='shake') h.classList.add('open');
   const g=document.querySelector('#lockGreet'); if(g) g.classList.toggle('show',cls==='closed');
 }
 function lockSync(){ const el=document.querySelector('#lockScreen'); if(!el) return;
