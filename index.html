@@ -2167,7 +2167,7 @@ function render(){
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''})};/*SAFEMAP*/
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''})};/*SAFEMAP*/
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -3103,5 +3103,123 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',injectBtn); else injectBtn();
  setTimeout(injectBtn,400); setTimeout(injectBtn,1500);
 })();</script>
-</body>
+<script>/*SEARCH*/(function(){
+  function norm(s){
+    s=String(s==null?'':s).toLowerCase();
+    s=s.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,'').replace(/\u0640/g,'');
+    s=s.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647');
+    s=s.replace(/[\u2019\u2018\u0060]/g,"'");
+    return s;
+  }
+  function snip(t,q){
+    t=String(t==null?'':t);
+    if(!q) return t.length>160?t.slice(0,160)+'\u2026':t;
+    var i=norm(t).indexOf(q);
+    if(i<0) return t.length>160?t.slice(0,160)+'\u2026':t;
+    var a=Math.max(0,i-50), b=Math.min(t.length,i+q.length+110);
+    return (a>0?'\u2026':'')+t.slice(a,b)+(b<t.length?'\u2026':'');
+  }
+  function dstr(x){ if(!x) return ''; try{ var d=typeof x==='number'?new Date(x):new Date(String(x)+'T12:00:00'); if(isNaN(d.getTime())) return String(x); return d.toLocaleDateString('en-CA'); }catch(e){ return String(x); } }
+  function collect(){
+    var out=[];
+    function add(section,where,text,note,date,nav,id){
+      var t=String(text==null?'':text).trim(), n=String(note==null?'':note).trim();
+      if(!t&&!n) return;
+      out.push({s:section,w:where,t:t,n:n,d:date||'',k:nav,id:id||''});
+    }
+    (S.goals||[]).forEach(function(g){
+      add('Goals','Goal',g.title,'',dstr(g.createdAt),'goal',g.id);
+      add('Goals','Affirmation in a goal',g.affirmation,'','','goal',g.id);
+      add('Goals','Note in a goal',g.notes,'','','goal',g.id);
+    });
+    (S.proof||[]).forEach(function(p){ add('Proof wall','Proof',p.text,p.note,p.at,'proof',''); });
+    (S.signs||[]).forEach(function(x){ add('Proof wall','Sign',x.text,'',x.at,'proof',''); });
+    (S.wants||[]).forEach(function(w){ add('What I want','What I want',w.text,'',w.at,'wants',''); });
+    (S.surrender||[]).forEach(function(x){ add('Letting go','Letting go',x.text,'',x.at,'surrender',''); });
+    (S.journals||[]).forEach(function(j){ add('Journal','Journal entry',j.title||j.body,j.title?j.body:'',dstr(j.date),'journals',''); });
+    Object.keys(S.daily||{}).forEach(function(k){
+      var d=S.daily[k]||{};
+      add('Morning and night','Morning answer',d.morning,'',k,'steady','');
+      add('Morning and night','Night answer',d.night,'',k,'steady','');
+    });
+    (S.already||[]).forEach(function(a){ add('Already done','Already done',a.text,'',dstr(a.createdAt),'goals',''); });
+    (S.instant||[]).forEach(function(a){ add('Instant manifestation','Instant manifestation',a.text,'',dstr(a.createdAt),'goals',''); });
+    (S.affs||[]).forEach(function(a){ add('Affirmations','Affirmation',a,'','','affs',''); });
+    (S.vision||[]).forEach(function(v){ add('Vision','Vision note',v.title||v.body,v.title?v.body:'',dstr(v.date),'vision',''); });
+    (S.letters||[]).forEach(function(l){ if(!l.sealed) add('Letters','Letter you opened',l.body,'',l.openOn||'','letters',''); });
+    var r=S.routine||{};
+    ['morning','day','night'].forEach(function(k){ (r[k]||[]).forEach(function(it){ add('Routine','Routine',it.text,'','','today',''); }); });
+    return out;
+  }
+  var ROWS=[];
+  function esc2(x){ return (typeof esc==='function')?esc(x):String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function startHtml(){
+    var n=ROWS.length;
+    return '<div class="card"><div class="caps">What it looks through</div>'
+      +'<div class="note" style="margin-top:8px">'+n+' things you have written: goals and their affirmations, the proof wall, signs, what I want, letting go, journal entries, your morning and night answers, already done, instant manifestation, affirmations, vision notes and your routine.</div>'
+      +'<div class="tiny muted" style="margin-top:10px">Letters you have sealed stay closed until their day. They are not searched.</div></div>';
+  }
+  function resultsHtml(q){
+    var nq=norm(String(q||'').trim());
+    if(!nq) return startHtml();
+    var found=ROWS.filter(function(r){ return norm(r.t).indexOf(nq)>=0 || norm(r.n).indexOf(nq)>=0; });
+    if(!found.length) return '<div class="card"><div class="note">Nothing yet for \u201c'+esc2(String(q).trim())+'\u201d.</div><div class="tiny muted" style="margin-top:8px">It looks for the word anywhere in what you wrote, in English or Arabic.</div></div>';
+    var groups=[],seen={};
+    found.forEach(function(r){ if(!seen[r.s]){ seen[r.s]=[]; groups.push(r.s); } seen[r.s].push(r); });
+    var out='<div class="tiny muted" style="margin-bottom:6px">'+found.length+(found.length===1?' thing':' things')+' found</div>';
+    var shown=0;
+    groups.forEach(function(g){
+      var list=seen[g];
+      out+='<div class="caps" style="margin:16px 0 6px">'+esc2(g)+' \u00b7 '+list.length+'</div>';
+      list.slice(0,25).forEach(function(r){
+        shown++;
+        out+='<div class="row-item" data-act="srGo" data-k="'+esc2(r.k)+'" data-g="'+esc2(r.id)+'" style="display:block;cursor:pointer">'
+          +'<div class="caps">'+esc2(r.w)+(r.d?' \u00b7 '+esc2(r.d):'')+'</div>'
+          +'<div class="said" dir="auto" style="font-size:16px;margin-top:4px">'+esc2(snip(r.t,nq))+'</div>'
+          +(r.n?'<div class="tiny muted" dir="auto" style="margin-top:4px">'+esc2(snip(r.n,nq))+'</div>':'')
+          +'</div>';
+      });
+      if(list.length>25) out+='<div class="tiny muted" style="margin:6px 0 0">and '+(list.length-25)+' more in '+esc2(g)+'</div>';
+    });
+    return out;
+  }
+  window.screenSearch=function(){
+    ROWS=collect();
+    return '<h1>Search</h1><p class="sub">Everything you have written, in one place.</p>'
+      +'<input class="field" id="q" type="search" placeholder="Type a word" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="auto" style="margin-top:4px">'
+      +'<div id="sr" style="margin-top:14px">'+startHtml()+'</div>';
+  };
+  function paint(){
+    var inp=document.getElementById('q'), box=document.getElementById('sr');
+    if(!inp||!box) return;
+    box.innerHTML=resultsHtml(inp.value);
+  }
+  document.addEventListener('input',function(e){
+    if(e.target&&e.target.id==='q'){ paint(); }
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="srGo"]'):null;
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var k=b.dataset.k, g=b.dataset.g;
+    if(k==='goal'&&g){
+      var gl=(S.goals||[]).filter(function(x){return x.id===g;})[0];
+      if(gl&&!gl.done){ S.activeGoal=g; nav('goal'); return; }
+      nav('proof'); return;
+    }
+    nav(k||'today');
+  },true);
+  function injectBtn(){
+    var bar=document.querySelector('.top-actions'); if(!bar||document.getElementById('srchBtn')) return;
+    var b=document.createElement('button'); b.className='icon-btn'; b.id='srchBtn'; b.type='button';
+    b.style.cssText='width:auto;padding:0 9px;font-size:10px;letter-spacing:.12em';
+    b.textContent='SEARCH'; b.title='Search everything you wrote';
+    b.onclick=function(){ nav('search'); };
+    var back=document.getElementById('dataBtn');
+    if(back) bar.insertBefore(b,back); else bar.insertBefore(b,bar.firstChild);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',injectBtn); else injectBtn();
+  setTimeout(injectBtn,400); setTimeout(injectBtn,1500);
+})();
+</script></body>
 </html>
