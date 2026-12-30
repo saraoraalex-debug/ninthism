@@ -1519,7 +1519,7 @@ function methProgress(d){
 }
 function screenMethods(){
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
-  <h1>Methods</h1><p class="sub">Four ways to repeat it. Each one has its own counter.</p>
+  <h1>Methods</h1><p class="sub">Nine ways to repeat it. Each one has its own counter and its own steps.</p>
   ${METHODS.map(d=>`<div class="card tight" data-act="methOpen" data-id="${d.id}" style="cursor:pointer">
     <div class="row"><div><div class="caps">${esc(d.name)}</div><h2 style="font-size:18px">${esc(d.sub)}</h2>
     <div class="tiny muted">${methProgress(d)}</div></div><div class="icon-btn">›</div></div></div>`).join('')}`;
