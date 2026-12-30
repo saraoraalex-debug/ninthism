@@ -989,8 +989,10 @@ function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 function screenGoals(){
   if(!S.goals.length) return `<h1>Goals</h1><p class="sub">One place for every intention.</p>
     <div class="card"><div class="note">No goals yet. A goal holds its affirmation, its images, its audio, its notes and its own counter.</div>
-    <div style="margin-top:14px"><button class="btn" data-act="newGoal">Create your first goal</button></div></div>`;
+    <div style="margin-top:14px"><button class="btn" data-act="newGoal">Create your first goal</button></div>
+    <div style="margin-top:8px"><button class="btn ghost" data-act="nav" data-k="proof">What came true</button></div></div>`;
   return `<h1>Goals</h1><p class="sub">${S.goals.length} ${S.goals.length===1?'intention':'intentions'}</p>
+    <div style="margin:0 0 12px"><button class="btn small ghost" data-act="nav" data-k="proof">Proof · what came true</button></div>
     ${S.goals.map(g=>`<div class="card tight ${g.done?'goal-done':''}" data-act="openGoal" data-id="${g.id}" style="cursor:pointer">
       <div class="row"><div><div class="caps">${g.done?'Done':((g.count||0)?(g.count+' taps'):'Not started yet')}${(g.playlist||[]).length?' · '+(g.playlist||[]).length+' track'+((g.playlist||[]).length===1?'':'s'):''}</div><h2>${esc(g.title)}</h2>
       <div class="tiny muted">${esc((g.affirmation||'').slice(0,64))}</div></div>
@@ -2157,9 +2159,9 @@ function render(){
   applyTheme();
   document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'));
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(view==='proof'&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:screenProof};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -2225,7 +2227,11 @@ document.addEventListener('click',e=>{
     S.goals=(S.goals||[]).filter(x=>x.id!==g.id);
     if(S.activeGoal===g.id) S.activeGoal=(S.goals[0]||{}).id||null;
     save(); view='goals'; render(); toast('Goal deleted'); return; }
-  if(act==='toggleDone'){ const g=goal(); g.done=!g.done; if(g.done) stopPlaylist(); save(); render(); toast(g.done?'Crossed out':'Reopened'); return; }
+  if(act==='toggleDone'){ const g=goal(); g.done=!g.done; if(g.done){ stopPlaylist(); proofOfGoal(g); } save(); render(); toast(g.done?'On the wall':'Reopened'); return; }
+  if(act==='proofAdd'){ openProofSheet(); return; }
+  if(act==='signAdd'){ openSignSheet(); return; }
+  if(act==='delProof'){ S.proof=(S.proof||[]).filter(x=>x.id!==t.dataset.id); save(); render(); toast('Removed'); return; }
+  if(act==='delSign'){ S.signs=(S.signs||[]).filter(x=>x.id!==t.dataset.id); save(); render(); toast('Removed'); return; }
   if(act==='nav'){ nav(t.dataset.k); return; }
   if(act==='lNew'){ const d=new Date(); d.setDate(d.getDate()+30); const openOn=d.toLocaleDateString('en-CA');
     const l={id:'lt'+Date.now(),body:'',createdAt:Date.now(),openOn:openOn,sealed:false};
@@ -2691,5 +2697,61 @@ render();
 updateSleepLeft();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
+<script>(function NEWCODE(){
+  function proofOfGoal(g){
+    S.proof=S.proof||[];
+    if(S.proof.some(p=>p.goalId===g.id)) return;
+    S.proof.push({id:'pf'+Date.now(),text:g.title,note:(g.affirmation||''),goalId:g.id,at:new Date().toLocaleDateString('en-CA')});
+  }
+  function screenProof(){
+    const wall=(S.proof||[]).slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+    const signs=(S.signs||[]).slice().reverse();
+    const wallRows=wall.map(p=>`<div class="row-item">
+        <div><div class="caps">${ltDay(p.at)}</div><div class="said" style="font-size:17px">${esc(p.text)}</div>
+        ${p.note?`<div class="tiny muted" style="margin-top:4px">${esc(p.note)}</div>`:''}</div>
+        <button class="btn small ghost" data-act="delProof" data-id="${p.id}" style="margin-left:auto;padding:6px 10px">×</button></div>`).join('');
+    const signRows=signs.map(x=>`<div class="row-item">
+        <div><div class="said">${esc(x.text)}</div><div class="caps" style="margin-top:4px">${ltDay(x.at)}</div></div>
+        <button class="btn small ghost" data-act="delSign" data-id="${x.id}" style="margin-left:auto;padding:6px 10px">×</button></div>`).join('');
+    return `<h1>Proof</h1><p class="sub">What came true, and the signs along the way.</p>
+      <div class="card">
+        <div class="caps">Came true</div>
+        ${wallRows?`<div style="margin-top:10px">${wallRows}</div>`
+          :`<div class="note" style="margin-top:10px">Nothing here yet. When something happens, mark it done in Goals and it lands here with its date.</div>`}
+        <div style="margin-top:14px"><button class="btn ghost" data-act="proofAdd">Add something that came true</button></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row"><div><div class="caps">Signs</div><h2>Small things that point at it</h2>
+          <div class="tiny muted">A name you kept hearing. A door opening. Write it the day it happens.</div></div>
+          <button class="btn small" data-act="signAdd">Add</button></div>
+        ${signRows?`<div style="margin-top:10px">${signRows}</div>`:`<div class="note" style="margin-top:10px">No signs written yet.</div>`}
+      </div>
+      <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>`;
+  }
+  function openProofSheet(){
+    openSheet(`<h2>Something that came true</h2><p class="sub">Her words, the day it happened.</p>
+      <div class="caps">What happened</div>
+      <textarea class="field" id="pfText" placeholder="It happened. I..." dir="auto" autocorrect="off" spellcheck="false" style="min-height:110px"></textarea>
+      <div style="height:12px"></div>
+      <div class="caps">The date</div>
+      <input class="field" type="date" id="pfDate" value="${new Date().toLocaleDateString('en-CA')}">
+      <div style="height:14px"></div><button class="btn" id="pfSave">Put it on the wall</button>
+      <div style="height:8px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+    $('#pfSave').onclick=()=>{ const v=$('#pfText').value.trim(); if(!v){ toast('Write it first'); return; }
+      S.proof=S.proof||[]; S.proof.push({id:'pf'+Date.now(),text:v,at:$('#pfDate').value||new Date().toLocaleDateString('en-CA')});
+      save(); closeSheet(); render(); toast('On the wall'); };
+  }
+  function openSignSheet(){
+    openSheet(`<h2>A sign</h2><p class="sub">The small thing that pointed at it.</p>
+      <textarea class="field" id="sgText" placeholder="Three people said her name this week." dir="auto" autocorrect="off" spellcheck="false" style="min-height:100px"></textarea>
+      <div style="height:14px"></div><button class="btn" id="sgSave">Add the sign</button>
+      <div style="height:8px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+    $('#sgSave').onclick=()=>{ const v=$('#sgText').value.trim(); if(!v){ toast('Write it first'); return; }
+      S.signs=S.signs||[]; S.signs.push({id:'sg'+Date.now(),text:v,at:new Date().toLocaleDateString('en-CA')});
+      save(); closeSheet(); render(); toast('Sign added'); };
+  }
+  window.proofOfGoal=proofOfGoal; window.screenProof=screenProof;
+  window.openProofSheet=openProofSheet; window.openSignSheet=openSignSheet;
+})();</script>
 </body>
 </html>
