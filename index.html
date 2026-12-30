@@ -2389,6 +2389,12 @@ function openPageSheet(){
 let CH={id:null,goalId:null};
 function openChallengeSheet(id){
   const c=id?chalById(id):null;
+  if(!c && !(S.goals||[]).length){
+    openSheet(`<h2>A challenge needs a goal</h2><p class="sub">A run of days on one goal. Make the goal first, then come back here.</p>
+      <div style="height:14px"></div><button class="btn" data-act="newGoal">Make a goal</button>
+      <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+    return;
+  }
   CH={id:c?c.id:null,goalId:c?c.goalId:((goal()||{}).id||null)};
   const days=c?chalDays(c):21;
   const chips=[{id:'',label:'No goal'}].concat((S.goals||[]).map(g=>({id:g.id,label:g.title})))
