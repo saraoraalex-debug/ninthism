@@ -217,6 +217,11 @@ const blank=()=>({
   journals:[], vision:[],
   moon:{},
   affs:[],sound:{bg:'rain', band:'theta', voice:.85, music:.35, back:.3, mode:'supra', timer:0, binaural:false, voiceTrack:null, musicTrack:null, voiceLoop:true},
+  routine:{
+    morning:[{id:'r1',text:'Say your affirmations'},{id:'r2',text:'Listen while you get ready'},{id:'r3',text:'Mirror: say it out loud'},{id:'r4',text:'One look at your vision board'}],
+    day:[{id:'r5',text:'Catch a thought, tap at once'},{id:'r6',text:'Three-second rule'},{id:'r7',text:'Listen when you can'}],
+    night:[{id:'r8',text:'Mind movie'},{id:'r9',text:'Read or listen to your affirmations'},{id:'r10',text:'Let the tape run'}]
+  },
   audio:[],
   totalReps:0
 });
@@ -235,7 +240,7 @@ function goal(){
 
 /* ---------- streak ---------- */
 function activeDays(){ return Object.keys(S.days).filter(d=>{const x=S.days[d]; return x.reps>0||x.ticks>0||routineDone(x)>0;}).sort(); }
-function routineDone(x){ const r=x.routine||{}; return [...(r.morning||[]),...(r.day||[]),...(r.night||[])].filter(Boolean).length; }
+function routineDone(x){ const r=x.routine||{}; const n=o=>o&&!Array.isArray(o)?Object.values(o).filter(Boolean).length:0; return n(r.morning)+n(r.day)+n(r.night); }
 function streak(){
   const set=new Set(activeDays()); let n=0; const d=new Date();
   for(let i=0;i<400;i++){
@@ -619,9 +624,9 @@ function screenToday(){
     <div class="row"><div><h2>Routine</h2><div class="tiny muted">Morning · through the day · before bed</div></div>
       <button class="btn small ghost" data-act="routineSheet">Edit</button></div>
     <div class="hr"></div>
-    ${routineBlock('morning','Morning',['Say your affirmations','Listen while you get ready','Mirror: say it out loud','One look at your vision board'])}
-    ${routineBlock('day','Through the day',['Catch a thought, tap at once','Three-second rule','Listen when you can'])}
-    ${routineBlock('night','Before bed',['Mind movie','Read or listen to your affirmations','Let the tape run'])}
+    ${routineBlock('morning','Morning')}
+    ${routineBlock('day','Through the day')}
+    ${routineBlock('night','Before bed')}
   </div>
 
   ${(S.already&&S.already.length)?`<div class="card already" data-act="nav" data-k="goals" style="cursor:pointer">
@@ -643,12 +648,16 @@ function screenToday(){
       <div class="icon-btn">${A.playing?'❚❚':'▶'}</div></div>
   </div>`;
 }
-function routineBlock(k,label,items){
-  const d=day(); const arr=d.routine[k]||[];
-  return `<div style="margin-bottom:12px">
-    <div class="caps" style="margin-bottom:8px">${label}</div>
-    <div class="list">${items.map((t,i)=>`<div class="item ${arr[i]?'done':''}" data-act="routine" data-k="${k}" data-i="${i}">
-      <div class="dot">✓</div><div class="label">${t}</div></div>`).join('')}</div></div>`;
+function routineBlock(k,label){
+  const d=day(); let ticks=d.routine[k]; if(!ticks||Array.isArray(ticks)){ ticks={}; d.routine[k]=ticks; }
+  const steps=(S.routine&&S.routine[k])||[];
+  return `<div style="margin-bottom:14px">
+    <div class="row" style="margin-bottom:8px"><div class="caps">${label}</div>
+      <button class="chip" data-act="stepAdd" data-k="${k}" style="padding:6px 12px">+ Step</button></div>
+    <div class="list">${steps.length?steps.map(st=>`<div class="item ${ticks[st.id]?'done':''}" data-act="routine" data-k="${k}" data-id="${st.id}">
+      <div class="dot">✓</div><div class="label" dir="auto">${esc(st.text)}</div>
+      <button class="tk-x" data-act="stepEdit" data-k="${k}" data-id="${st.id}" aria-label="Edit">✎</button></div>`).join('')
+      :'<div class="tiny muted">Nothing here yet. Add your first step.</div>'}</div></div>`;
 }
 function moonShift(m){ const f=m.frac; return `${(1-f)*100}%`; }
 function greet(){ const h=new Date().getHours(); return h<5?'Still awake':h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
@@ -907,8 +916,18 @@ document.addEventListener('click',e=>{
     d.ticks=Object.values(d.steps).filter(Boolean).length; save();
     const sc=document.querySelector('#stepCount'); if(sc) sc.textContent=d.ticks;
     return; }
-  if(act==='routine'){ const d=day(); const k=t.dataset.k, i=+t.dataset.i; d.routine[k]=d.routine[k]||[]; d.routine[k][i]=d.routine[k][i]?0:1;
-    t.classList.toggle('done',!!d.routine[k][i]); save(); return; }
+  if(act==='routine'){ const d=day(); const k=t.dataset.k, id=t.dataset.id; let tk=d.routine[k]; if(!tk||Array.isArray(tk)){ tk={}; d.routine[k]=tk; }
+    tk[id]=tk[id]?0:1; t.classList.toggle('done',!!tk[id]); save(); return; }
+  if(act==='stepAdd'){ openStepSheet(t.dataset.k,null); return; }
+  if(act==='stepEdit'){ openStepSheet(t.dataset.k,t.dataset.id); return; }
+  if(act==='stepSave'){ const el=$('#stepText'); const v=(el&&el.value||'').trim(); if(!v){ toast('Write the step first'); return; }
+    const list=S.routine[EDIT.k]||(S.routine[EDIT.k]=[]);
+    if(EDIT.id){ const st=list.find(x=>x.id===EDIT.id); if(st) st.text=v; }
+    else { list.push({id:'r'+Date.now(),text:v}); }
+    save(); closeSheet(); render(); return; }
+  if(act==='stepUp'||act==='stepDown'){ const list=S.routine[EDIT.k]||[]; const i=list.findIndex(x=>x.id===EDIT.id); if(i<0) return;
+    const j=act==='stepUp'?i-1:i+1; if(j<0||j>=list.length) return; const tmp=list[i]; list[i]=list[j]; list[j]=tmp; save(); render(); openStepSheet(EDIT.k,EDIT.id); return; }
+  if(act==='stepDel'){ S.routine[EDIT.k]=(S.routine[EDIT.k]||[]).filter(x=>x.id!==EDIT.id); save(); closeSheet(); render(); toast('Step removed'); return; }
   if(act==='newGoal'){ openGoalSheet(); return; }
   if(act==='newAlready'){ openAlreadySheet(); return; }
   if(act==='newInstant'){ openInstantSheet(); return; }
@@ -1073,11 +1092,21 @@ function openVisionSheet(id){
     save(); closeSheet(); render();
   };
 }
+let EDIT={k:null,id:null};
+function openStepSheet(k,id){
+  EDIT={k,id};
+  const st=id?((S.routine[k]||[]).find(x=>x.id===id)||{}):{text:''};
+  openSheet(`<h2>${id?'Edit step':'New step'}</h2><p class="sub">${k==='morning'?'Morning':k==='day'?'Through the day':'Before bed'}</p>
+    <div style="margin-top:12px"><textarea class="field" id="stepText" dir="auto" autocorrect="off" spellcheck="false" placeholder="What do you do?">${esc(st.text||'')}</textarea></div>
+    <div style="margin-top:12px"><button class="btn" data-act="stepSave">Save</button></div>
+    ${id?`<div class="chip-row" style="margin-top:12px">
+      <button class="chip" data-act="stepUp">Move up</button>
+      <button class="chip" data-act="stepDown">Move down</button>
+      <button class="chip" data-act="stepDel">Delete</button></div>`:''}
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
 function openRoutineSheet(){
-  openSheet(`<h2>Routine</h2><p class="sub">Tap any line on Today to tick it. This is the shape of the day.</p>
-    <div class="note">Morning: say your affirmations, listen while you get ready, the mirror, one look at your vision board.<br><br>
-    Through the day: catch a thought and tap at once, the three-second rule, listen when you can.<br><br>
-    Before bed: mind movie, read or listen, let the tape run.</div>
+  openSheet(`<h2>Routine</h2><p class="sub">Tap a line on Today to tick it. Use + Step to add your own, and the pencil to rename, move or delete.</p>
     <div style="height:14px"></div><button class="btn" data-act="closeSheet">Done</button>`);
 }
 
