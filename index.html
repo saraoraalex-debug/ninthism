@@ -220,11 +220,11 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .hero-card{position:relative;overflow:hidden}
 .hero-card>*{position:relative;z-index:1}
 .spread{perspective:1400px;margin-top:4px}
-.plan-wrap{position:relative;overflow:hidden;height:46vh;min-height:280px;border-radius:12px;perspective:1600px;
+.plan-wrap{position:relative;overflow:hidden;height:58vh;min-height:340px;border-radius:12px;perspective:1600px;
   background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.7), transparent 60%)}
 .plan-zoom{position:absolute;left:0;top:0;transform-origin:0 0}
 .planner-page{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;touch-action:none;
-  background-color:#fdfbf7;background-image:radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);
+  background-color:#f4eee2;background-image:radial-gradient(circle at 1px 1px, rgba(150,130,110,.085) 1px, transparent 0),radial-gradient(circle at 18% 6%, rgba(255,255,255,.9), transparent 62%);background-size:4px 4px,auto;
   border:0;
   box-shadow:0 26px 52px -28px rgba(90,40,40,.55), 0 1px 0 rgba(255,255,255,.7) inset;
   transform-origin:50% 50%;transition:transform .3s ease}
@@ -1435,7 +1435,8 @@ function applyPlanView(){ const el=document.querySelector('#pZoomWrap'); if(!el)
   const z=document.querySelector('#pZoom'); if(z) z.textContent=Math.round(PV.s*100)+'%'; }
 function planFit(force){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return;
   const r=wrap.getBoundingClientRect(); if(!r.width) return; if(PVI&&!force) return;
-  PV.s=Math.min(0.6,Math.max(r.width/PW,r.height/PH)); PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
+  PV.s=Math.max(0.2,Math.min(1.6,Math.max(r.width/PW,r.height/PH)));
+  PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
   PVI=true; applyPlanView(); }
 function planZoom(k){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return; const r=wrap.getBoundingClientRect();
   const s2=Math.max(.15,Math.min(1.6,PV.s*k)); const cx=r.width/2, cy=r.height/2;
