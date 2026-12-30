@@ -1681,14 +1681,15 @@ function screenMethod(){
       ${rows.map(([key,label,t])=>`<div class="row" style="margin-top:14px"><div><div class="label">${label}</div>
         <div class="tiny muted">${(+c[key]||0)} of ${t}</div></div>
         <button class="btn small" data-act="m369Tap" data-k="${key}" data-t="${t}">+1</button></div>`).join('')}
-      <div class="note" style="margin-top:14px">Three in the morning, six at midday, nine at night.</div></div>`;
+      <div class="note" style="margin-top:14px">Three in the morning, six at midday, nine at night.</div>
+      <div style="margin-top:12px"><button class="chip" data-act="methReset" data-id="m369">Restart today</button></div></div>`;
   } else if(id==='focus'){
     body=wheelBlock();
   } else {
     const n=+m.counts[k]||0; const target=def.target||1;
     const days=Object.keys(m.counts).filter(x=>(+m.counts[x]||0)>0).length;
     body=`<div class="card">
-      <div class="row"><div><div class="caps">Today</div><h2>${esc(def.head||'Once today')}</h2></div><div class="tiny muted">${n}/${target}</div></div>
+      <div class="row"><div><div class="caps">Today</div><h2>${esc(def.head||'Once today')}</h2></div><div style="display:flex;align-items:center;gap:8px"><div class="tiny muted">${n}/${target}</div><button class="chip" data-act="methReset" data-id="${id}" aria-label="Restart today" style="padding:3px 9px;font-size:12px">↺</button></div></div>
       <div class="bar"><i style="width:${Math.min(100,Math.round(n/target*100))}%"></i></div>
       <div style="margin-top:14px"><button class="btn" data-act="methTap" data-id="${id}">${n?'One more':'Mark it done'}</button></div>
       <div class="tiny muted" style="margin-top:10px">${days} day${days===1?'':'s'} with this method</div>
@@ -2169,6 +2170,7 @@ document.addEventListener('click',e=>{
   if(act==='m369Tap'){ const m=methData('m369'); const k=todayKey(); const c=Object.assign({},m369(k));
     const key=t.dataset.k, tgt=+t.dataset.t; c[key]=Math.min(tgt,(+c[key]||0)+1); m.counts[k]=c;
     if(navigator.vibrate) navigator.vibrate(8); save(); render(); return; }
+  if(act==='methReset'){ const id=t.dataset.id||METH; const m=methData(id); m.counts[todayKey()]= id==='m369'?{}:0; save(); render(); toast('Restarted'); return; }
   if(act==='m55Restart'){ const m=methData('m55'); m.start=todayKey(); m.counts={}; save(); render(); toast('Day one'); return; }
   if(act==='gratEdit'){ openGratDay(t.dataset.k); return; }
   if(act==='gratSave'){ const k=t.dataset.k; const a=gratDay(k); for(let i=0;i<3;i++){ const el=$('#gd'+i); a[i]=el?el.value:''; } save(); closeSheet(); render(); toast('Saved'); return; }
