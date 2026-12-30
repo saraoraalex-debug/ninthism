@@ -222,13 +222,13 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .spread{perspective:1400px;margin-top:4px}
 .planner-page{position:relative;width:100%;height:min(64vh,560px);border-radius:10px;overflow:hidden;touch-action:none;
   background-color:#fdfbf7;background-image:radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);
-  border:18px solid transparent;
-  border-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Crect width='30' height='30' fill='%23fdfbf7'/%3E%3Cpath d='M0 20 Q7.5 6 15 20 Q22.5 6 30 20' stroke='%23e08fa9' fill='none' stroke-width='2'/%3E%3Cpath d='M0 25 Q7.5 12 15 25 Q22.5 12 30 25' stroke='%23f4c2d1' fill='none' stroke-width='1.4'/%3E%3Ccircle cx='15' cy='8' r='2.6' fill='%23efb0c3'/%3E%3Ccircle cx='4' cy='14' r='1.6' fill='%23f6d3dd'/%3E%3Ccircle cx='26' cy='14' r='1.6' fill='%23f6d3dd'/%3E%3C/svg%3E") 18 round;
+  border:0;
   box-shadow:0 26px 52px -28px rgba(90,40,40,.55), 0 1px 0 rgba(255,255,255,.7) inset;
   transform-origin:50% 50%;transition:transform .3s ease}
 .planner-page.grid{background-image:linear-gradient(rgba(120,90,70,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,70,.12) 1px,transparent 1px),radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);background-size:26px 26px,26px 26px,auto}
 .planner-page.dots{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.22) 1.1px, transparent 0),radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);background-size:24px 24px,auto}
 .planner-page canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.planner-page .lace{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}
 .binding{position:absolute;left:50%;top:10px;bottom:10px;width:52px;transform:translateX(-50%);pointer-events:none;z-index:4;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between}
 .binding .wire{position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;border-radius:3px;
@@ -1336,6 +1336,7 @@ function screenPlanner(){
   const P=planner(); const pg=P.pages[P.cur];
   return `<h1>Planner</h1><p class="sub">Paper, your hand, your words.</p>
   <div class="spread"><div class="planner-page ${pg.style}" id="pPage">
+    <svg class="lace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1.6" y="1.6" width="96.8" height="136.8" rx="1.5" fill="none" stroke="#eeb3c6" stroke-width="0.7"/><rect x="4.8" y="4.8" width="90.4" height="130.4" rx="1.2" fill="none" stroke="#e79fb6" stroke-width="2.2" stroke-dasharray="0 3.2" stroke-linecap="round"/><rect x="8.8" y="8.8" width="82.4" height="122.4" rx="1" fill="none" stroke="#f4cad6" stroke-width="0.7"/></svg>
     <canvas id="pCanvas"></canvas>
     ${(pg.items||[]).map(it=>`<div class="pimg" data-pimg="${it.id}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:rotate(${it.rot||0}deg)">
       <img data-pbid="${it.id}" alt=""><div class="brot" data-protate="${it.id}">\u21bb</div><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
@@ -1489,6 +1490,9 @@ const METHODS=[
  {id:'whisper',name:'Whisper',sub:'Whisper it three times, three times a day',target:9,head:'Nine whispers',
   desc:'Close your eyes, imagine walking up to the person, whisper your request three times with certainty, then walk away.',
   steps:['Close your eyes.','Imagine the person in front of you.','Whisper your words three times, certain.','Walk away.']},
+ {id:'robotic',name:'Robotic Affirming',sub:'Flat, dead voice, no feeling, until it is just words',target:1,head:'One round',
+  desc:'Repeat the affirmation in a flat, monotone voice, like a robot, at any moment, without analysing it, until it stops feeling like a statement.',
+  steps:['Pick your line.','Say it flat, with no feeling in it.','Say it whenever it comes to mind.','Do not analyse it. Let it become plain words.']},
  {id:'focus',name:'Focus Wheel',sub:'A circle, the goal in the middle, twelve reasons around it',target:1,head:'One wheel',
   desc:'Draw a circle, put the goal in the centre, then write twelve believable statements around it until the doubt goes quiet.',
   steps:['Draw a circle.','Write the goal in the middle.','Write twelve statements you can believe around it.','Read them until it feels true.']},
