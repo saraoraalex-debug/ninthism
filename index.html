@@ -978,9 +978,22 @@ function gratitudeCard(){
     <div class="tiny muted" data-act="nav" data-k="gratitude" style="text-align:center;margin-top:10px;cursor:pointer">Past days ›</div>
   </div>`;
 }
+function gratDaysList(){
+  const g=S.gratitude||{}; const out=[];
+  for(let i=1;i<=7;i++) out.push(new Date(Date.now()-i*864e5).toLocaleDateString('en-CA'));
+  Object.keys(g).filter(k=>k!==todayKey()&&!out.includes(k)&&gratDone(k)>0).sort().reverse().forEach(k=>out.push(k));
+  return out;
+}
+function openGratDay(k){
+  const a=gratDay(k);
+  const lbl=new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  openSheet(`<h2>${lbl}</h2><p class="sub">Three things from that day.</p>
+    ${[0,1,2].map(i=>`<input class="field" id="gd${i}" dir="auto" autocorrect="off" spellcheck="false" placeholder="${['One thing','Someone','One small thing'][i]}" value="${esc(a[i]||'')}">`).join('<div style="height:8px"></div>')}
+    <div style="height:14px"></div><button class="btn" data-act="gratSave" data-k="${k}">Save</button>
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
 function screenGratitude(){
   const g=S.gratitude||{}; const tk=todayKey();
-  const past=Object.keys(g).filter(k=>k!==tk&&gratDone(k)>0).sort().reverse();
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
   <h1>Gratitude</h1><p class="sub">Three things a day, in your own words.</p>
   <div class="card">
@@ -988,12 +1001,17 @@ function screenGratitude(){
       <div class="tiny muted" id="gratCount">${gratDone()}/3</div></div>
     <div style="margin-top:12px">${gratRows(tk)}</div>
   </div>
-  ${past.length?`<div class="card"><div class="caps" style="margin-bottom:4px">Past days</div>
-    ${past.map((k,ix)=>`<div style="padding:11px 0;${ix<past.length-1?'border-bottom:1px solid var(--line)':''}">
-      <div class="tiny muted" style="margin-bottom:5px">${new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-      ${(g[k]||[]).filter(x=>(x||'').trim()).map(x=>`<div class="label" dir="auto" style="font-size:14px;line-height:1.5">${esc(x)}</div>`).join('')}
-    </div>`).join('')}</div>`
-  :`<div class="card"><div class="note">The days you fill will collect here.</div></div>`}`;
+  <div class="card">
+    <div class="row" style="margin-bottom:2px"><div class="caps">Past days</div><div class="tiny muted">Tap the pencil to fill a day</div></div>
+    ${gratDaysList().map((k,ix,arr)=>{ const lines=(g[k]||[]).filter(x=>(x||'').trim());
+      return `<div class="row" style="padding:11px 0;align-items:flex-start;${ix<arr.length-1?'border-bottom:1px solid var(--line)':''}">
+        <div style="flex:1;min-width:0">
+          <div class="tiny muted" style="margin-bottom:4px">${new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+          ${lines.length?lines.map(x=>`<div class="label" dir="auto" style="font-size:14px;line-height:1.5">${esc(x)}</div>`).join(''):`<div class="tiny muted" style="opacity:.6">Nothing yet</div>`}
+        </div>
+        <button class="icon-btn" data-act="gratEdit" data-k="${k}" style="width:32px;height:32px;flex:0 0 auto;color:var(--accent)" aria-label="Fill this day">✎</button>
+      </div>`; }).join('')}
+  </div>`;
 }
 
 /* ---------- vision board ---------- */
@@ -1041,7 +1059,7 @@ let BN={id:null};
 function openBoardNote(id){
   const it=boardItem(id); if(!it) return; BN={id};
   openSheet(`<h2>What you want from this</h2><p class="sub">Your words, any language.</p>
-    <img id="bNoteImg" data-bid="${id}" style="width:100%;border-radius:16px;margin-bottom:12px;background:var(--bg-2)">
+    <img id="bNoteImg" data-bid="${id}" style="width:100%;max-height:190px;object-fit:cover;border-radius:16px;margin-bottom:12px;background:var(--bg-2)">
     <textarea class="field" id="bNote" dir="auto" autocorrect="off" spellcheck="false" placeholder="What is this photo for? What exactly do you want?">${esc(it.note||'')}</textarea>
     <div style="height:14px"></div><button class="btn" data-act="bSave">Save</button>
     <div class="chip-row" style="margin-top:12px"><button class="chip" data-act="bDel">Remove photo</button></div>
@@ -1340,6 +1358,8 @@ document.addEventListener('click',e=>{
     const key=t.dataset.k, tgt=+t.dataset.t; c[key]=Math.min(tgt,(+c[key]||0)+1); m.counts[k]=c;
     if(navigator.vibrate) navigator.vibrate(8); save(); render(); return; }
   if(act==='m55Restart'){ const m=methData('m55'); m.start=todayKey(); m.counts={}; save(); render(); toast('Day one'); return; }
+  if(act==='gratEdit'){ openGratDay(t.dataset.k); return; }
+  if(act==='gratSave'){ const k=t.dataset.k; const a=gratDay(k); for(let i=0;i<3;i++){ const el=$('#gd'+i); a[i]=el?el.value:''; } save(); closeSheet(); render(); toast('Saved'); return; }
   if(act==='routineSheet'){ openRoutineSheet(); return; }
   if(act==='closeSheet'){ closeSheet(); return; }
 });
