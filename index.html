@@ -518,7 +518,7 @@ function screenGoal(){
   return `<button class="back" data-act="backGoals">‹ All goals</button>
   <h1 class="${g.done?'goal-done':''}" style="${g.done?'text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)':''}">${esc(g.title)}</h1>
   <p class="sub">${g.done?'Finished · kept as evidence it happened':(g.createdAt?new Date(g.createdAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'')}</p>
-  <div style="margin:0 0 14px"><button class="btn small ${g.done?'ghost':''}" data-act="toggleDone">${g.done?'Reopen goal':'Cross it out — it happened'}</button></div>
+  <div style="margin:0 0 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ${g.done?'ghost':''}" data-act="toggleDone">${g.done?'Reopen goal':'Cross it out — it happened'}</button><button class="btn small ghost" data-act="delGoal">Delete goal</button></div>
 
   <div class="card"><div class="caps">Affirmation</div>
     <textarea class="field" data-act="editAff" style="margin-top:8px;min-height:88px" dir="auto" autocorrect="off" spellcheck="false">${esc(g.affirmation||'')}</textarea></div>
@@ -706,6 +706,14 @@ document.addEventListener('click',e=>{
   if(act==='delAlready'){ S.already=S.already.filter(x=>x.id!==t.dataset.id); save(); render(); return; }
   if(act==='openGoal'){ const id=t.dataset.id||(goal()&&goal().id); if(id){S.activeGoal=id; nav('goal');} else openGoalSheet(); return; }
   if(act==='backGoals'){ nav('goals'); return; }
+  if(act==='delGoal'){
+    const g=goal(); if(!g) return;
+    if(!confirm('Delete "'+g.title+'"? Its affirmation, images, notes and playlist go with it. This cannot be undone.')) return;
+    if(PL.goalId===g.id) stopPlaylist();
+    (g.playlist||[]).forEach(t=>{ if(t&&t.id){ S.audio=(S.audio||[]).filter(x=>x.id!==t.id); if(S.sound.voiceTrack===t.id){ S.sound.voiceTrack=null; stopVoice(); } delBlob(t.id); } });
+    S.goals=(S.goals||[]).filter(x=>x.id!==g.id);
+    if(S.activeGoal===g.id) S.activeGoal=(S.goals[0]||{}).id||null;
+    save(); view='goals'; render(); toast('Goal deleted'); return; }
   if(act==='toggleDone'){ const g=goal(); g.done=!g.done; if(g.done) stopPlaylist(); save(); render(); toast(g.done?'Crossed out':'Reopened'); return; }
   if(act==='nav'){ nav(t.dataset.k); return; }
   if(act==='moon'){ nav('moon'); return; }
