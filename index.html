@@ -1090,8 +1090,9 @@ function addBoardPhotos(){
     for(const f of files){
       const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
       try{ await putBlob('board:'+id,f); }catch(e){ toast('Could not save that photo'); continue; }
-      const c=S.board.length; const pos=POS[c%POS.length];
-      S.board.push({id,x:pos[0],y:pos[1],w:560,note:''});
+      const c=S.board.length; const pos=POS[c%POS.length]; const round=Math.floor(c/POS.length);
+      const jx=(round%3)*95, jy=(Math.floor(round/3)%4)*80;
+      S.board.push({id,x:Math.min(BW-560,pos[0]+jx),y:Math.min(BH-560,pos[1]+jy),w:560,note:''});
       n++;
     }
     save(); render(); initBoardView(); toast(n===1?'Photo added':n+' photos added');
