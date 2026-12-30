@@ -243,6 +243,14 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .binding .ring i{position:absolute;left:50%;bottom:7px;width:12px;height:7.5px;margin-left:-6px;border-radius:50%;
   background:radial-gradient(circle at 40% 32%, #4a413c, #1b1714 78%);box-shadow:0 0 0 1.5px rgba(255,255,255,.75), 0 2px 3px rgba(60,40,35,.25)}
 .planner-page .crease{position:absolute;left:0;right:0;top:50%;bottom:auto;height:1px;margin-top:-.5px;width:auto;background:linear-gradient(90deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
+.bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bcell{aspect-ratio:1;border-radius:10px;border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.72);
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;font-family:'Jost',sans-serif;
+  font-size:7.5px;letter-spacing:.02em;line-height:1.15;color:var(--ink);cursor:pointer;overflow:hidden}
+.bcell .bt{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.bcell.on{background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, #fff), #fff);border-color:var(--accent)}
+.bcell.on .bt{text-decoration:line-through;opacity:.6}
+.bcell.empty{color:var(--accent);font-size:14px;border-style:dashed}
 .wheel{position:relative;width:100%;aspect-ratio:1;margin:0 auto;color:var(--accent)}
 .wheel-card{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.06) 1px, transparent 0);background-size:5px 5px}
 .wheel .wring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1386,6 +1394,9 @@ function screenPlanner(){
       <button class="chip" data-act="pAdd">Add page</button>
       <button class="chip" data-act="pDel">Delete page</button>
     </div>
+  </div>
+  <div class="card tight" data-act="nav" data-k="bingo" style="cursor:pointer;margin-top:12px">
+    <div class="row"><div><div class="caps">2027 Bingo</div><h2 style="font-size:18px">${(()=>{const b=bingoData();const d=b.cells.filter(c=>c.done).length;return d?d+' of 25 done':'Twenty-five squares for 2027';})()}</h2></div><div class="icon-btn">›</div></div>
   </div>`;
 }
 async function planURL(id){ if(PURL[id]) return PURL[id]; const b=await getBlob('plan:'+id); if(!b) return null; PURL[id]=URL.createObjectURL(b); return PURL[id]; }
@@ -1656,6 +1667,35 @@ function openWheelEdit(k,i){
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
   if(o.img) wURL(o.img).then(u=>{ const im=document.querySelector('#wPickThumb'); if(im&&u) im.src=u; });
 }
+const BINGO_IDEAS=['A trip I keep saying I will take','Move my body every week','Save my first 10k','Learn one thing deeply','A room that feels like me','Ask for the raise','Say no without explaining','A morning with no phone','Write the book, start the page','A photo I am proud of','Cook for people I love','A year without a toxic yes','Meet someone new','Go somewhere alone','A small business, first sale','Skin and sleep, sorted','One big brave thing','Pay off the thing','Learn to swim','Read twelve books','A friendship I keep','Make something with my hands','Ask for what I want','A weekend with no plan','Be someone I would follow'];
+function bingoData(){
+  S.bingo=S.bingo||{cells:[]};
+  const old=Array.isArray(S.bingo.cells)?S.bingo.cells:[];
+  if(old.length!==25){ S.bingo.cells=Array.from({length:25},(_,i)=>old[i]||{t:'',done:false}); }
+  return S.bingo;
+}
+function screenBingo(){
+  const b=bingoData(); const done=b.cells.filter(c=>c.done).length; const filled=b.cells.filter(c=>c.t&&c.t.trim()).length;
+  return `<button class="back" data-act="nav" data-k="planner">‹ Planner</button>
+  <h1>2027 Bingo</h1><p class="sub">Twenty-five squares for the year. Tap one to write it, or to mark it done.</p>
+  <div class="card tight"><div class="bingo">${b.cells.map((c,i)=>`<button class="bcell${c.done?' on':''}${c.t&&c.t.trim()?'':' empty'}" data-act="bcell" data-i="${i}">${c.t&&c.t.trim()?`<span class="bt">${esc(c.t)}</span>`:'+'}</button>`).join('')}</div></div>
+  <div class="row" style="margin-top:10px"><div class="tiny muted">${done} of 25 done${filled?` · ${filled} written`:''}</div>
+    <button class="chip" data-act="bfill" style="margin-left:auto">Fill with ideas</button></div>
+  <div class="note" style="margin-top:10px">Swap any square for a ready idea, or write your own. Nothing here is fixed.</div>`;
+}
+let BED=0;
+function openBingoSheet(i){
+  const b=bingoData(); const c=b.cells[i]||{t:'',done:false}; BED=i;
+  openSheet(`<h2>Square ${i+1}</h2><p class="sub">One thing you want in 2027.</p>
+    <textarea class="field" id="bText" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write it here">${esc(c.t||'')}</textarea>
+    <div style="margin-top:12px"><button class="btn" data-act="bSave">Save</button></div>
+    <div class="chip-row" style="margin-top:10px">
+      <button class="chip" data-act="bDone">${c.done?'Not done yet':'Mark done'}</button>
+      <button class="chip" data-act="bSwap">Swap with an idea</button>
+      <button class="chip" data-act="bClear">Clear</button>
+    </div>
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
 function methodsCard(){
   return `<div class="card tight" data-act="nav" data-k="methods" style="cursor:pointer">
     <div class="row"><div><div class="caps">Methods</div><h2 style="font-size:18px">55 × 5 · 3 · 6 · 9 · scripting · whisper</h2>
@@ -1700,9 +1740,9 @@ function screenMoon(){
 function render(){
   applyTheme();
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,methods:screenMethods,method:screenMethod,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,bingo:screenBingo,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -1868,6 +1908,19 @@ document.addEventListener('click',e=>{
   if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
   if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
   if(act==='pPhoto'){ pAddPhotos(); return; }
+  if(act==='bcell'){ openBingoSheet(+t.dataset.i); return; }
+  if(act==='bSave'){ const el=document.querySelector('#bText'); const b=bingoData();
+    b.cells[BED]=Object.assign({},b.cells[BED],{t:el?el.value.trim():''}); save(); closeSheet(); render(); return; }
+  if(act==='bDone'){ const b=bingoData(); b.cells[BED]=Object.assign({},b.cells[BED],{done:!b.cells[BED].done});
+    save(); render(); openBingoSheet(BED); return; }
+  if(act==='bSwap'){ const b=bingoData(); const used=b.cells.map(c=>(c.t||'').toLowerCase());
+    const pool=BINGO_IDEAS.filter(x=>!used.includes(x.toLowerCase())); const pick=pool.length?pool[Math.floor(Math.random()*pool.length)]:BINGO_IDEAS[Math.floor(Math.random()*BINGO_IDEAS.length)];
+    b.cells[BED]=Object.assign({},b.cells[BED],{t:pick}); save(); render(); openBingoSheet(BED); return; }
+  if(act==='bClear'){ const b=bingoData(); b.cells[BED]={t:'',done:false}; save(); closeSheet(); render(); return; }
+  if(act==='bfill'){ const b=bingoData(); const used=b.cells.map(c=>(c.t||'').toLowerCase()); let k=0;
+    b.cells=b.cells.map(c=>{ if(c.t&&c.t.trim()) return c; while(k<BINGO_IDEAS.length&&used.includes(BINGO_IDEAS[k].toLowerCase())) k++;
+      const v=BINGO_IDEAS[k]||''; if(v) used.push(v.toLowerCase()); k++; return v?{t:v,done:!!c.done}:c; });
+    save(); render(); toast('Ideas added'); return; }
   if(act==='wCentre'){ openWheelEdit('centre',0); return; }
   if(act==='wSlot'){ openWheelEdit('slot',+t.dataset.i); return; }
   if(act==='wSave'){ const el=document.querySelector('#wText'); const v=el?el.value.trim():'';
