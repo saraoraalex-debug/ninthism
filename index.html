@@ -901,7 +901,7 @@ function screenGoals(){
     <div style="margin-top:14px"><button class="btn" data-act="newGoal">Create your first goal</button></div></div>`;
   return `<h1>Goals</h1><p class="sub">${S.goals.length} ${S.goals.length===1?'intention':'intentions'}</p>
     ${S.goals.map(g=>`<div class="card tight ${g.done?'goal-done':''}" data-act="openGoal" data-id="${g.id}" style="cursor:pointer">
-      <div class="row"><div><div class="caps">${g.done?'Done':(g.count||0)+' taps'} · ${(g.playlist||[]).length} track${(g.playlist||[]).length===1?'':'s'}</div><h2>${esc(g.title)}</h2>
+      <div class="row"><div><div class="caps">${g.done?'Done':((g.count||0)?(g.count+' taps'):'Not started yet')}${(g.playlist||[]).length?' · '+(g.playlist||[]).length+' track'+((g.playlist||[]).length===1?'':'s'):''}</div><h2>${esc(g.title)}</h2>
       <div class="tiny muted">${esc((g.affirmation||'').slice(0,64))}</div></div>
       ${g.done?'<div class="cross">✓</div>':(g.images&&g.images[0]?`<img src="${g.images[0]}" style="width:54px;height:54px;border-radius:14px;object-fit:cover">`:`<div class="moon" style="width:54px;height:54px"></div>`)}</div></div>`).join('')}
     <button class="btn ghost" data-act="newGoal">New goal</button>
@@ -1928,6 +1928,7 @@ function screenMoon(){
 /* ---------- render ---------- */
 function render(){
   applyTheme();
+  document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'));
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')));
   const v=$('#view');
