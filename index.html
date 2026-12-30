@@ -220,7 +220,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .hero-card{position:relative;overflow:hidden}
 .hero-card>*{position:relative;z-index:1}
 .spread{perspective:1400px;margin-top:4px}
-.plan-wrap{position:relative;overflow:hidden;height:54vh;min-height:300px;border-radius:12px;perspective:1600px;
+.plan-wrap{position:relative;overflow:hidden;height:46vh;min-height:280px;border-radius:12px;perspective:1600px;
   background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.7), transparent 60%)}
 .plan-zoom{position:absolute;left:0;top:0;transform-origin:0 0}
 .planner-page{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;touch-action:none;
@@ -243,6 +243,14 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .binding .ring i{position:absolute;left:50%;bottom:7px;width:12px;height:7.5px;margin-left:-6px;border-radius:50%;
   background:radial-gradient(circle at 40% 32%, #4a413c, #1b1714 78%);box-shadow:0 0 0 1.5px rgba(255,255,255,.75), 0 2px 3px rgba(60,40,35,.25)}
 .planner-page .crease{position:absolute;left:0;right:0;top:50%;bottom:auto;height:1px;margin-top:-.5px;width:auto;background:linear-gradient(90deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
+.wheel{position:relative;width:100%;aspect-ratio:1;margin:0 auto;color:var(--accent)}
+.wheel .wring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wheel .wcentre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.82);box-shadow:0 10px 26px -16px rgba(90,40,40,.55);
+  display:grid;place-items:center;padding:9px;font-family:'Great Vibes',cursive;font-size:17px;line-height:1.02;color:var(--ink);text-align:center;cursor:pointer}
+.wheel .wslot{position:absolute;transform:translate(-50%,-50%);width:66px;border:none;background:none;padding:2px;
+  font-family:'Cormorant Garamond',serif;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;line-height:1.22;color:var(--ink);text-align:center;cursor:pointer}
+.wheel .wslot.empty{width:28px;height:28px;border:1px dashed rgba(120,90,70,.32);border-radius:50%;color:var(--accent);font-size:14px;display:grid;place-items:center}
 .pimg{position:absolute;border-radius:10px;overflow:hidden;touch-action:none;z-index:2;background:#efe9e1;
   box-shadow:0 10px 22px -12px rgba(90,40,40,.55), 0 0 0 1px rgba(255,255,255,.6)}
 .pimg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
@@ -1384,7 +1392,7 @@ function applyPlanView(){ const el=document.querySelector('#pZoomWrap'); if(!el)
   const z=document.querySelector('#pZoom'); if(z) z.textContent=Math.round(PV.s*100)+'%'; }
 function planFit(force){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return;
   const r=wrap.getBoundingClientRect(); if(!r.width) return; if(PVI&&!force) return;
-  PV.s=Math.min(r.width/PW,r.height/PH)*0.97; PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
+  PV.s=Math.min(0.6,Math.max(r.width/PW,r.height/PH)); PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
   PVI=true; applyPlanView(); }
 function planZoom(k){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return; const r=wrap.getBoundingClientRect();
   const s2=Math.max(.15,Math.min(1.6,PV.s*k)); const cx=r.width/2, cy=r.height/2;
@@ -1570,6 +1578,8 @@ function screenMethod(){
         <div class="tiny muted">${(+c[key]||0)} of ${t}</div></div>
         <button class="btn small" data-act="m369Tap" data-k="${key}" data-t="${t}">+1</button></div>`).join('')}
       <div class="note" style="margin-top:14px">Three in the morning, six at midday, nine at night.</div></div>`;
+  } else if(id==='focus'){
+    body=wheelBlock();
   } else {
     const n=+m.counts[k]||0; const target=def.target||1;
     const days=Object.keys(m.counts).filter(x=>(+m.counts[x]||0)>0).length;
@@ -1591,6 +1601,37 @@ function screenMethod(){
   <h1>${esc(def.name)}</h1><p class="sub">${esc(def.sub)}</p>
   ${body}
   ${aff}`;
+}
+function wheelBlock(){
+  S.focus=S.focus||{centre:'',slots:[]};
+  if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
+  const cells=Array.from({length:12},(_,i)=>{
+    const t=S.focus.slots[i]||'';
+    const a=(-90+i*30)*Math.PI/180, R=42;
+    const x=50+R*Math.cos(a), y=50+R*Math.sin(a);
+    return `<button class="wslot${t?'':' empty'}" data-act="wSlot" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${t?esc(t):'+'}</button>`;
+  }).join('');
+  const filled=S.focus.slots.filter(x=>x&&x.trim()).length;
+  return `<div class="card" style="padding:14px 10px">
+    <div class="wheel">
+      <svg class="wring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29.5" fill="none" stroke="currentColor" stroke-width=".4" stroke-dasharray="1.1 2.6" opacity=".5"/></svg>
+      <button class="wcentre" data-act="wCentre"><span>${S.focus.centre?esc(S.focus.centre):'Your affirmation here'}</span></button>
+      ${cells}
+    </div>
+    <div class="tiny muted" style="text-align:center;margin-top:8px">${filled} of 12 statements</div>
+  </div>`;
+}
+let WED={k:'centre',i:0};
+function openWheelEdit(k,i){
+  S.focus=S.focus||{centre:'',slots:[]}; if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
+  WED={k,i};
+  const cur=k==='centre'?(S.focus.centre||''):(S.focus.slots[i]||'');
+  openSheet(`<h2>${k==='centre'?'Your affirmation':'Statement '+(i+1)}</h2>
+    <p class="sub">${k==='centre'?'The line in the middle of the wheel.':'One you can believe. Twelve of them go around the middle.'}</p>
+    <textarea class="field" id="wText" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write it here">${esc(cur)}</textarea>
+    <div style="margin-top:12px"><button class="btn" data-act="wSave">Save</button></div>
+    ${cur?`<div style="margin-top:8px"><button class="btn ghost" data-act="wClear">Clear</button></div>`:''}
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
 }
 function methodsCard(){
   return `<div class="card tight" data-act="nav" data-k="methods" style="cursor:pointer">
@@ -1803,6 +1844,15 @@ document.addEventListener('click',e=>{
   if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
   if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
   if(act==='pPhoto'){ pAddPhotos(); return; }
+  if(act==='wCentre'){ openWheelEdit('centre',0); return; }
+  if(act==='wSlot'){ openWheelEdit('slot',+t.dataset.i); return; }
+  if(act==='wSave'){ const el=document.querySelector('#wText'); const v=el?el.value.trim():'';
+    S.focus=S.focus||{centre:'',slots:[]}; if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
+    if(WED.k==='centre') S.focus.centre=v; else S.focus.slots[WED.i]=v;
+    save(); closeSheet(); render(); return; }
+  if(act==='wClear'){ S.focus=S.focus||{centre:'',slots:[]};
+    if(WED.k==='centre') S.focus.centre=''; else if(Array.isArray(S.focus.slots)) S.focus.slots[WED.i]='';
+    save(); closeSheet(); render(); return; }
   if(act==='pMove'){ PMOVE=!PMOVE; render(); toast(PMOVE?'Move: drag the paper around':'Draw mode'); return; }
   if(act==='pZoomIn'){ planZoom(1.25); return; }
   if(act==='pZoomOut'){ planZoom(0.8); return; }
