@@ -220,7 +220,10 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .hero-card{position:relative;overflow:hidden}
 .hero-card>*{position:relative;z-index:1}
 .spread{perspective:1400px;margin-top:4px}
-.planner-page{position:relative;width:100%;height:auto;aspect-ratio:5/4;border-radius:10px;overflow:hidden;touch-action:none;
+.plan-wrap{position:relative;overflow:hidden;height:54vh;min-height:300px;border-radius:12px;perspective:1600px;
+  background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.7), transparent 60%)}
+.plan-zoom{position:absolute;left:0;top:0;transform-origin:0 0}
+.planner-page{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;touch-action:none;
   background-color:#fdfbf7;background-image:radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);
   border:0;
   box-shadow:0 26px 52px -28px rgba(90,40,40,.55), 0 1px 0 rgba(255,255,255,.7) inset;
@@ -1334,17 +1337,24 @@ function plannerCard(){
 function screenPlanner(){
   const P=planner(); const pg=P.pages[P.cur];
   return `<h1>Planner</h1><p class="sub">Paper, your hand, your words.</p>
-  <div class="spread"><div class="planner-page ${pg.style}" id="pPage">
+  <div class="spread"><div class="plan-wrap"><div class="plan-zoom" id="pZoomWrap" style="width:1000px;height:640px"><div class="planner-page ${pg.style}" id="pPage">
     <svg class="lace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1.6" y="1.6" width="96.8" height="136.8" rx="1.5" fill="none" stroke="#eeb3c6" stroke-width="0.7"/><rect x="4.8" y="4.8" width="90.4" height="130.4" rx="1.2" fill="none" stroke="#e79fb6" stroke-width="2.2" stroke-dasharray="0 3.2" stroke-linecap="round"/><rect x="8.8" y="8.8" width="82.4" height="122.4" rx="1" fill="none" stroke="#f4cad6" stroke-width="0.7"/></svg>
     <canvas id="pCanvas"></canvas>
     ${(pg.items||[]).map(it=>`<div class="pimg" data-pimg="${it.id}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:rotate(${it.rot||0}deg)">
       <img data-pbid="${it.id}" alt=""><div class="brot" data-protate="${it.id}">\u21bb</div><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
     <div class="crease"></div>
     <div class="binding"><div class="wire"></div>
-      ${[0,1,2,3,4,5].map(()=>'<div class="ring"><i></i><svg viewBox="0 0 40 76"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d8579"/><stop offset=".2" stop-color="#f6f3ec"/><stop offset=".42" stop-color="#cdc5b9"/><stop offset=".6" stop-color="#fffdf8"/><stop offset=".8" stop-color="#a89f93"/><stop offset="1" stop-color="#6a6259"/></linearGradient></defs><ellipse cx="20" cy="42" rx="12.6" ry="29" fill="none" stroke="#5b534a" stroke-width="8.6"/><ellipse cx="20" cy="42" rx="12.6" ry="29" fill="none" stroke="url(#mg)" stroke-width="6.3"/><ellipse cx="20" cy="42" rx="9.6" ry="26.4" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.15"/><rect x="11.6" y="2" width="16.8" height="12" rx="4.6" fill="url(#mg)" stroke="#5b534a" stroke-width="1.7"/><rect x="13.8" y="4.4" width="12.4" height="3.4" rx="1.7" fill="rgba(255,255,255,.9)"/><circle cx="20" cy="14.8" r="1.4" fill="#3a342e" opacity=".65"/></svg></div>').join('')}
+      ${[0,1,2,3,4,5,6,7,8].map(()=>'<div class="ring"><i></i><svg viewBox="0 0 40 76"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d8579"/><stop offset=".2" stop-color="#f6f3ec"/><stop offset=".42" stop-color="#cdc5b9"/><stop offset=".6" stop-color="#fffdf8"/><stop offset=".8" stop-color="#a89f93"/><stop offset="1" stop-color="#6a6259"/></linearGradient></defs><ellipse cx="20" cy="42" rx="12.6" ry="29" fill="none" stroke="#5b534a" stroke-width="8.6"/><ellipse cx="20" cy="42" rx="12.6" ry="29" fill="none" stroke="url(#mg)" stroke-width="6.3"/><ellipse cx="20" cy="42" rx="9.6" ry="26.4" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.15"/><rect x="11.6" y="2" width="16.8" height="12" rx="4.6" fill="url(#mg)" stroke="#5b534a" stroke-width="1.7"/><rect x="13.8" y="4.4" width="12.4" height="3.4" rx="1.7" fill="rgba(255,255,255,.9)"/><circle cx="20" cy="14.8" r="1.4" fill="#3a342e" opacity=".65"/></svg></div>').join('')}
     </div>
-  </div></div>
-  <div class="row" style="margin-top:12px">
+  </div></div></div></div>
+  <div class="row" style="margin-top:10px;gap:8px">
+    <button class="chip ${PMOVE?'on':''}" data-act="pMove">Move</button>
+    <button class="chip" data-act="pZoomOut" aria-label="Zoom out">−</button>
+    <button class="chip" data-act="pZoomIn" aria-label="Zoom in">+</button>
+    <button class="chip" data-act="pFit">See all</button>
+    <div class="tiny muted" id="pZoom" style="margin-left:auto"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
     <button class="chip" data-act="pPrev">‹ Back</button>
     <div class="tiny muted">Page ${P.cur+1} of ${P.pages.length}</div>
     <button class="chip" data-act="pNext">Next ›</button>
@@ -1367,14 +1377,26 @@ function screenPlanner(){
 }
 async function planURL(id){ if(PURL[id]) return PURL[id]; const b=await getBlob('plan:'+id); if(!b) return null; PURL[id]=URL.createObjectURL(b); return PURL[id]; }
 function paintPlanner(){ document.querySelectorAll('img[data-pbid]').forEach(async el=>{ const u=await planURL(el.dataset.pbid); if(u&&el.src!==u) el.src=u; }); }
+const PW=1000,PH=640;
+let PV={s:.4,tx:0,ty:0},PVI=false,PMOVE=false,PPAN=null;
+function applyPlanView(){ const el=document.querySelector('#pZoomWrap'); if(!el) return;
+  el.style.transform='translate('+PV.tx+'px,'+PV.ty+'px) scale('+PV.s+')';
+  const z=document.querySelector('#pZoom'); if(z) z.textContent=Math.round(PV.s*100)+'%'; }
+function planFit(force){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return;
+  const r=wrap.getBoundingClientRect(); if(!r.width) return; if(PVI&&!force) return;
+  PV.s=Math.min(r.width/PW,r.height/PH)*0.97; PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
+  PVI=true; applyPlanView(); }
+function planZoom(k){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return; const r=wrap.getBoundingClientRect();
+  const s2=Math.max(.15,Math.min(1.6,PV.s*k)); const cx=r.width/2, cy=r.height/2;
+  PV.tx=cx-(cx-PV.tx)*(s2/PV.s); PV.ty=cy-(cy-PV.ty)*(s2/PV.s); PV.s=s2; applyPlanView(); }
 function initPlanner(){
   const cv=document.querySelector('#pCanvas'); if(!cv) return;
-  const wrap=cv.parentElement; const r=wrap.getBoundingClientRect(); if(!r.width) return;
+  const wrap=cv.parentElement; const r={width:wrap.offsetWidth,height:wrap.offsetHeight}; if(!r.width) return;
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
   cv.style.width=r.width+'px'; cv.style.height=r.height+'px';
   PC={cv,ctx:cv.getContext('2d'),dpr,w:r.width,h:r.height,page:planner().pages[planner().cur]};
-  drawPlanner(); paintPlanner();
+  drawPlanner(); paintPlanner(); planFit();
 }
 function drawPlanner(){
   if(!PC) return; const {ctx,w,h,dpr,page}=PC;
@@ -1411,6 +1433,7 @@ function pAddPhotos(){
 }
 document.addEventListener('pointerdown',e=>{
   const cv=e.target.closest('#pCanvas'); if(!cv||!PC) return;
+  if(PMOVE){ PPAN={x:e.clientX,y:e.clientY}; try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; }
   const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
   pushUndo();
@@ -1421,6 +1444,7 @@ document.addEventListener('pointerdown',e=>{
   PC.ctx.beginPath(); PC.ctx.moveTo(x*r.width,y*r.height);
 });
 document.addEventListener('pointermove',e=>{
+  if(PPAN){ PV.tx+=e.clientX-PPAN.x; PV.ty+=e.clientY-PPAN.y; PPAN={x:e.clientX,y:e.clientY}; applyPlanView(); return; }
   if(!PDRAW||!PC) return;
   const r=PC.cv.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
@@ -1429,6 +1453,7 @@ document.addEventListener('pointermove',e=>{
   PC.ctx.lineTo(x*r.width,y*r.height); PC.ctx.stroke();
 });
 document.addEventListener('pointerup',()=>{
+  if(PPAN){ PPAN=null; return; }
   if(!PDRAW||!PC) return; const d=PDRAW; PDRAW=null;
   if(d.er){ save(); return; }
   PC.page.strokes.push({c:PEN.color,w:PEN.w,p:d.pts});
@@ -1778,6 +1803,10 @@ document.addEventListener('click',e=>{
   if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
   if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
   if(act==='pPhoto'){ pAddPhotos(); return; }
+  if(act==='pMove'){ PMOVE=!PMOVE; render(); toast(PMOVE?'Move: drag the paper around':'Draw mode'); return; }
+  if(act==='pZoomIn'){ planZoom(1.25); return; }
+  if(act==='pZoomOut'){ planZoom(0.8); return; }
+  if(act==='pFit'){ planFit(true); return; }
   if(act==='pPrev'){ flipPage(-1); return; }
   if(act==='pNext'){ flipPage(1); return; }
   if(act==='pAdd'){ openPageSheet(); return; }
