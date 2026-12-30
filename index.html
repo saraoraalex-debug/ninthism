@@ -260,7 +260,7 @@ function stopSound(){
   try{ if(A.voice){A.voice.pause();} }catch(e){}
   try{ if(A.oscL){A.oscL.stop();} if(A.oscR){A.oscR.stop();} }catch(e){}
   try{ if(A.back){A.back.stop();} }catch(e){}
-  clearTimeout(A.timer); A.playing=false; A.oscL=A.oscR=A.back=null;
+  clearTimeout(A.timer); A.playing=false; A.oscL=A.oscR=A.back=null; keepAlive(false);
 }
 function startSound(){
   const c=ctx(); stopSound();
@@ -282,31 +282,89 @@ function startSound(){
     A.oscL=mk(carrier,-1); A.oscR=mk(carrier+beat,1);
   }
   if(A.voiceEl && A.voiceEl.src){ try{ A.voiceEl.volume=Math.min(1,S.sound.voice); A.voiceEl.currentTime=0; A.voiceEl.play(); }catch(e){} }
-  A.playing=true;
+  A.playing=true; keepAlive(true);
   if(S.sound.timer>0){ A.timer=setTimeout(()=>{ stopSound(); render(); toast('Timer done'); }, S.sound.timer*60000); }
 }
 
 /* ---------- per-goal playlist player ---------- */
-const PL={audio:null, playing:false, current:null, goalId:null};
-async function playPlaylist(g, startIndex=0){
-  if(!g||!g.playlist||!g.playlist.length) return;
-  stopPlaylist();
-  PL.goalId=g.id; PL.playing=true;
-  PL.audio=new Audio(); PL.audio.volume=Math.min(1,S.sound.voice);
-  let i=startIndex;
-  const next=async()=>{
-    if(i>=g.playlist.length){ PL.playing=false; PL.current=null; render(); return; }
-    const t=g.playlist[i]; PL.current=t;
-    const url=await blobURL(t.id);
-    if(!url){ i++; return next(); }
-    PL.audio.src=url; PL.audio.play().catch(()=>{});
-    if('mediaSession' in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:'Ninthism',album:g.title}); }catch(e){} }
-    render();
-  };
-  PL.audio.onended=()=>{ i++; next(); };
-  next();
+const PL={playing:false, current:null, goalId:null, i:0};
+let PL_AUDIO=null, KEEP=null, KEEP_URL=null;
+function audioEl(){
+  if(!PL_AUDIO){
+    PL_AUDIO=document.createElement('audio');
+    PL_AUDIO.preload='auto';
+    PL_AUDIO.setAttribute('playsinline','');
+    PL_AUDIO.id='pl-audio';
+    document.body.appendChild(PL_AUDIO);
+    PL_AUDIO.addEventListener('ended',()=>{ const g=(S.goals||[]).find(x=>x.id===PL.goalId); if(g) playTrackAt(g,PL.i+1); });
+    PL_AUDIO.addEventListener('play',()=>{ if('mediaSession' in navigator){ try{navigator.mediaSession.playbackState='playing';}catch(e){} } });
+    PL_AUDIO.addEventListener('pause',()=>{ if('mediaSession' in navigator){ try{navigator.mediaSession.playbackState='paused';}catch(e){} } });
+    if('mediaSession' in navigator){
+      const ms=navigator.mediaSession;
+      const g0=()=> (S.goals||[]).find(x=>x.id===PL.goalId);
+      const set=(k,fn)=>{ try{ ms.setActionHandler(k,fn); }catch(e){} };
+      set('play',()=>{ PL_AUDIO.play().catch(()=>{}); });
+      set('pause',()=>{ PL_AUDIO.pause(); });
+      set('nexttrack',()=>{ const g=g0(); if(g) playTrackAt(g,PL.i+1); });
+      set('previoustrack',()=>{ const g=g0(); if(g) playTrackAt(g,Math.max(0,PL.i-1)); });
+      set('seekbackward',()=>{ PL_AUDIO.currentTime=Math.max(0,PL_AUDIO.currentTime-15); });
+      set('seekforward',()=>{ PL_AUDIO.currentTime=Math.min(PL_AUDIO.duration||PL_AUDIO.currentTime+15,PL_AUDIO.currentTime+15); });
+    }
+  }
+  return PL_AUDIO;
 }
-function stopPlaylist(){ if(PL.audio){ try{PL.audio.pause();}catch(e){} PL.audio=null; } PL.playing=false; PL.current=null; }
+async function playTrackAt(g,i){
+  if(!g||!g.playlist||i>=g.playlist.length){
+    PL.playing=false; PL.current=null;
+    if('mediaSession' in navigator){ try{navigator.mediaSession.playbackState='none';}catch(e){} }
+    render(); return;
+  }
+  PL.goalId=g.id; PL.i=i; const t=g.playlist[i]; PL.current=t; PL.playing=true;
+  const url=await blobURL(t.id);
+  if(!url){ playTrackAt(g,i+1); return; }
+  const a=audioEl(); a.src=url; a.volume=Math.min(1,S.sound.voice);
+  try{ await a.play(); }catch(e){}
+  if('mediaSession' in navigator){
+    try{
+      navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:'Ninthism',album:g.title});
+      navigator.mediaSession.playbackState='playing';
+    }catch(e){}
+  }
+  render();
+}
+function playPlaylist(g,startIndex=0){
+  if(!g||!g.playlist||!g.playlist.length) return;
+  audioEl();
+  playTrackAt(g,startIndex);
+}
+function stopPlaylist(){
+  if(PL_AUDIO){ try{ PL_AUDIO.pause(); PL_AUDIO.removeAttribute('src'); PL_AUDIO.load(); }catch(e){} }
+  PL.playing=false; PL.current=null;
+  if('mediaSession' in navigator){ try{ navigator.mediaSession.playbackState='none'; }catch(e){} }
+}
+
+/* ---------- silent keep-alive so the generated sound library survives a locked screen ---------- */
+function silentURL(){
+  if(KEEP_URL) return KEEP_URL;
+  const sr=8000,n=sr*2,b=new ArrayBuffer(44+n),d=new DataView(b);
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) d.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); d.setUint32(4,36+n,true); w(8,'WAVE'); w(12,'fmt ');
+  d.setUint32(16,16,true); d.setUint16(20,1,true); d.setUint16(22,1,true);
+  d.setUint32(24,sr,true); d.setUint32(28,sr,true); d.setUint16(32,1,true); d.setUint16(34,8,true);
+  w(36,'data'); d.setUint32(40,n,true);
+  for(let i=0;i<n;i++) d.setUint8(44+i,128);
+  KEEP_URL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+  return KEEP_URL;
+}
+function keepAlive(on){
+  try{
+    if(on){
+      if(!KEEP){ KEEP=document.createElement('audio'); KEEP.loop=true; KEEP.volume=0; KEEP.setAttribute('playsinline',''); document.body.appendChild(KEEP); }
+      if(KEEP.src!==silentURL()) KEEP.src=silentURL();
+      KEEP.play().catch(()=>{});
+    } else if(KEEP){ KEEP.pause(); }
+  }catch(e){}
+}
 
 /* ---------- ui helpers ---------- */
 const $=s=>document.querySelector(s);
