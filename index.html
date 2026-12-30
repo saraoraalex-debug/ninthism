@@ -3170,13 +3170,15 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var shown=0;
     groups.forEach(function(g){
       var list=seen[g];
-      out+='<div class="caps" style="margin:16px 0 6px">'+esc2(g)+' \u00b7 '+list.length+'</div>';
+      out+='<div style="margin:22px 0 2px;border-top:1px solid rgba(120,90,70,.14);padding-top:12px"><span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.78">'+esc2(g)+'</span><span style="font-size:10.5px;letter-spacing:.1em;opacity:.5;margin-left:8px">'+list.length+'</span></div>';
       list.slice(0,25).forEach(function(r){
         shown++;
-        out+='<div class="row-item" data-act="srGo" data-k="'+esc2(r.k)+'" data-g="'+esc2(r.id)+'" style="display:block;cursor:pointer">'
-          +'<div class="caps">'+esc2(r.w)+(r.d?' \u00b7 '+esc2(r.d):'')+'</div>'
-          +'<div class="said" dir="auto" style="font-size:16px;margin-top:4px">'+esc2(snip(r.t,nq))+'</div>'
-          +(r.n?'<div class="tiny muted" dir="auto" style="margin-top:4px">'+esc2(snip(r.n,nq))+'</div>':'')
+        out+='<div data-act="srGo" data-k="'+esc2(r.k)+'" data-g="'+esc2(r.id)+'" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px 0;border-bottom:1px solid rgba(120,90,70,.08)">'
+          +'<div style="flex:1;min-width:0"><div style="font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.55">'+esc2(r.w)+(r.d?' \u00b7 '+esc2(r.d):'')+'</div>'
+          +'<div class="said" dir="auto" style="font-size:16.5px;margin-top:5px">'+esc2(snip(r.t,nq))+'</div>'
+          +(r.n?'<div class="tiny muted" dir="auto" style="margin-top:5px">'+esc2(snip(r.n,nq))+'</div>':'')
+          +'</div>'
+          +'<div style="font-size:9.5px;letter-spacing:.14em;opacity:.45;padding-top:3px">OPEN</div>'
           +'</div>';
       });
       if(list.length>25) out+='<div class="tiny muted" style="margin:6px 0 0">and '+(list.length-25)+' more in '+esc2(g)+'</div>';
