@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23b03a5b'/%3E%3Ctext x='90' y='124' font-family='Georgia,serif' font-size='104' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b03a5b'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500;600&family=Cairo:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
   --g1:#FEA38E;--g2:#F9DFC3;--g3:#FBA2AB;--g4:#F6EBD9;--g5:#F3B5A0;
@@ -192,6 +195,31 @@ body.wide .wrap{max-width:1180px;padding-left:22px;padding-right:22px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
   background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.35s;z-index:80;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
+:root{--display:'Great Vibes',cursive;--serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;--ui:'Jost','Cairo',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+body{font-family:var(--ui);letter-spacing:.012em}
+h1{font-family:var(--display);font-weight:400;font-size:56px;line-height:1.08;letter-spacing:0;margin-top:6px}
+h1::after{content:'';display:block;width:58px;height:1px;margin-top:6px;background:linear-gradient(90deg,var(--accent),transparent)}
+h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em}
+.brand{font-family:var(--display);font-size:26px;letter-spacing:.02em;text-transform:none;color:var(--ink);opacity:.82}
+.caps{font-family:var(--serif);font-weight:400;font-size:10.5px;letter-spacing:.3em}
+.sub{font-family:var(--ui);font-size:12.5px;letter-spacing:.02em}
+.btn{font-family:var(--ui);text-transform:uppercase;letter-spacing:.15em;font-size:11.5px;font-weight:500}
+.btn.small{letter-spacing:.12em;font-size:11px}
+.circle .num{font-family:var(--serif);font-weight:300;font-size:66px}
+.stat .v{font-family:var(--serif);font-weight:400;font-size:28px}
+.tiny{font-size:11px;letter-spacing:.035em}
+.field,input,textarea,select{font-family:var(--ui)}
+.chip{font-family:var(--ui);letter-spacing:.04em}
+.card{background-image:radial-gradient(circle at 104% -6%, color-mix(in srgb, var(--accent-2) 26%, transparent) 0%, transparent 44%)}
+.hero-card{background-image:
+  radial-gradient(140% 90% at 50% 128%, rgba(255,255,255,.20) 0%, transparent 62%),
+  radial-gradient(circle at 100% 0%, rgba(255,255,255,.22) 0%, transparent 46%),
+  linear-gradient(160deg,var(--accent),var(--accent-2))}
+.hero-card::before{content:'';position:absolute;left:50%;top:6%;width:64%;height:88%;transform:translateX(-50%);
+  border-radius:50% 50% 0 0/46% 46% 0 0;border:1px solid rgba(255,255,255,.34);opacity:.7;pointer-events:none}
+.hero-card{position:relative;overflow:hidden}
+.hero-card>*{position:relative;z-index:1}
+.board-wrap{background-image:radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent) 0%, transparent 40%)}
 </style>
 </head>
 <body>
@@ -1029,6 +1057,24 @@ const PT=new Map();
 async function boardURL(id){ if(BURL[id]) return BURL[id]; const b=await getBlob('board:'+id); if(!b) return null; BURL[id]=URL.createObjectURL(b); return BURL[id]; }
 function paintBoard(){ document.querySelectorAll('img[data-bid]').forEach(async el=>{ const u=await boardURL(el.dataset.bid); if(u&&el.src!==u) el.src=u; }); }
 function boardItem(id){ return (S.board||[]).find(b=>b.id===id); }
+function boardH(){ return S.boardH||BH; }
+function growBoard(){ S.boardH=(S.boardH||BH)+900; save(); }
+function photoH(b){ return Math.round(b.w*(b.ar||1.33)); }
+function overlapsAny(x,y,w,h){
+  return (S.board||[]).some(b=>{ const bh=photoH(b);
+    return !(x+w+24<=b.x || x>=b.x+b.w+24 || y+h+24<=b.y || y>=b.y+bh+24); });
+}
+function freeSpot(w,h){
+  const gap=50, stepX=w+gap, stepY=h+gap;
+  const cols=Math.max(1,Math.floor((BW-gap)/stepX));
+  const rows=Math.max(1,Math.ceil((boardH()-gap)/stepY));
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const x=gap+c*stepX, y=gap+r*stepY;
+    if(y+h>boardH()-20) continue;
+    if(!overlapsAny(x,y,w,h)) return {x,y};
+  }
+  return null;
+}
 function migrateBoard(){
   if(!Array.isArray(S.board)) return; let ch=false;
   S.board.forEach(b=>{ if(b.w<=100&&b.x<=100&&b.y<=100){ b.x=Math.round(b.x/100*BW); b.y=Math.round(b.y/100*BH); b.w=Math.round(b.w/100*BW); ch=true; } });
@@ -1041,15 +1087,15 @@ function applyBoardView(){
 }
 function boardFit(){
   const wrap=document.querySelector('.board-wrap'); if(!wrap) return; const r=wrap.getBoundingClientRect(); if(!r.width) return;
-  BV.s=Math.min(r.width/BW,r.height/BH)*0.96;
-  BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-BH*BV.s)/2; BVI=true; applyBoardView();
+  BV.s=Math.min(r.width/BW,r.height/boardH())*0.96;
+  BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-boardH()*BV.s)/2; BVI=true; applyBoardView();
 }
 function initBoardView(force){
   const wrap=document.querySelector('.board-wrap'); if(!wrap) return;
   if(BVI&&!force) return;
   const r=wrap.getBoundingClientRect(); if(!r.width) return;
-  const fit=Math.min(r.width/BW,r.height/BH)*0.96;
-  if(r.width>=760||fit>=0.4){ BV.s=fit; BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-BH*BV.s)/2; }
+  const fit=Math.min(r.width/BW,r.height/boardH())*0.96;
+  if(r.width>=760||fit>=0.4){ BV.s=fit; BV.tx=(r.width-BW*BV.s)/2; BV.ty=(r.height-boardH()*BV.s)/2; }
   else { BV.s=0.55; BV.tx=10; BV.ty=10; }
   BVI=true; applyBoardView();
 }
@@ -1068,7 +1114,7 @@ function screenBoard(){
   const items=S.board||[];
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
   <h1>Vision board</h1><p class="sub">A wide board. Drag the empty space to move around it.</p>
-  ${items.length?`<div class="board-wrap"><div class="board" id="board" style="width:${BW}px;height:${BH}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
+  ${items.length?`<div class="board-wrap"><div class="board" id="board" style="width:${BW}px;height:${boardH()}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
       <img data-bid="${b.id}" alt=""><div class="brot" data-brot="${b.id}">↻</div><div class="bres" data-bresize="${b.id}">⤢</div></div>`).join('')}</div></div>
     <div class="row" style="margin-top:10px;gap:8px">
       <button class="chip" data-act="bZoomOut" aria-label="Zoom out">−</button>
@@ -1086,13 +1132,17 @@ function addBoardPhotos(){
   inp.onchange=async()=>{
     const files=[...inp.files]; if(!files.length) return;
     S.board=S.board||[]; let n=0;
-    const POS=[[90,80],[1240,80],[620,480],[1560,520],[120,620]];
+    const W0=560;
     for(const f of files){
       const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
+      let ar=1.33;
+      try{ const u=URL.createObjectURL(f); const im=new Image(); im.src=u; await im.decode(); ar=(im.naturalHeight||1)/(im.naturalWidth||1)||1.33; URL.revokeObjectURL(u); }catch(e){}
+      const hh=Math.round(W0*ar);
+      let spot=freeSpot(W0,hh);
+      if(!spot){ growBoard(); spot=freeSpot(W0,hh); }
+      if(!spot) spot={x:50,y:Math.max(20,boardH()-hh-60)};
       try{ await putBlob('board:'+id,f); }catch(e){ toast('Could not save that photo'); continue; }
-      const c=S.board.length; const pos=POS[c%POS.length]; const round=Math.floor(c/POS.length);
-      const jx=(round%3)*95, jy=(Math.floor(round/3)%4)*80;
-      S.board.push({id,x:Math.min(BW-560,pos[0]+jx),y:Math.min(BH-560,pos[1]+jy),w:560,note:''});
+      S.board.push({id,x:spot.x,y:spot.y,w:W0,ar,note:''});
       n++;
     }
     save(); render(); initBoardView(); toast(n===1?'Photo added':n+' photos added');
@@ -1146,6 +1196,7 @@ async function cropApply(){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
   if(!blob){ toast('Could not crop that one'); return; }
   try{ await putBlob('board:'+CR.id,blob); }catch(e){ toast('Could not save the crop'); return; }
+  it.ar=(c.height||1)/(c.width||1);
   if(BURL[CR.id]){ try{ URL.revokeObjectURL(BURL[CR.id]); }catch(e){} delete BURL[CR.id]; }
   save(); closeSheet(); render(); toast('Cropped');
 }
