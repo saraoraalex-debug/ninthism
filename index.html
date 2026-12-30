@@ -244,20 +244,28 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .binding .ring i{position:absolute;left:50%;bottom:7px;width:12px;height:7.5px;margin-left:-6px;border-radius:50%;
   background:radial-gradient(circle at 40% 32%, #4a413c, #1b1714 78%);box-shadow:0 0 0 1.5px rgba(255,255,255,.75), 0 2px 3px rgba(60,40,35,.25)}
 .planner-page .crease{position:absolute;left:0;right:0;top:50%;bottom:auto;height:1px;margin-top:-.5px;width:auto;background:linear-gradient(90deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
-.lock{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;
-  background:radial-gradient(circle at 30% 12%, color-mix(in srgb, var(--accent-2) 45%, #fff) 0%, var(--bg) 62%)}
+.lock{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;overflow:hidden;
+  background:radial-gradient(circle at 72% 4%, color-mix(in srgb, var(--accent) 26%, #fff) 0%, transparent 48%),
+    radial-gradient(circle at 18% 94%, color-mix(in srgb, var(--accent-2) 42%, #fff) 0%, transparent 54%), var(--bg)}
+.lock .larch{position:absolute;left:50%;top:7%;width:min(80vw,320px);height:min(60vh,470px);transform:translateX(-50%);
+  border:1px solid rgba(255,255,255,.8);border-bottom:none;border-radius:160px 160px 0 0;pointer-events:none;opacity:.85;
+  box-shadow:inset 0 0 70px rgba(255,255,255,.45)}
+.lock .larch:after{content:'';position:absolute;inset:11px;border:1px solid rgba(255,255,255,.5);border-bottom:none;border-radius:150px 150px 0 0}
 .lock[hidden]{display:none}
 .lock .lock-inner{width:100%;max-width:330px;text-align:center}
-.lock .licon{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;font-size:24px;
-  background:rgba(255,255,255,.75);box-shadow:0 12px 30px -18px rgba(90,40,40,.6)}
-.lock h2{font-family:'Cormorant Garamond',serif;font-size:26px;margin:0 0 6px;color:var(--ink)}
+.lock .licon{width:66px;height:66px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;font-size:22px;
+  background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 14px 30px -18px rgba(90,40,40,.6), inset 0 1px 0 rgba(255,255,255,.9)}
+.lock h2{font-family:'Great Vibes',cursive;font-weight:400;font-size:38px;line-height:1.1;margin:0 0 8px;color:var(--ink)}
 .lock .dots{display:flex;gap:14px;justify-content:center;margin:26px 0 10px}
-.lock .dots i{width:13px;height:13px;border-radius:50%;background:rgba(120,90,70,.16)}
-.lock .dots i.on{background:var(--accent)}
+.lock .dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:inset 0 1px 2px rgba(120,90,70,.2)}
+.lock .dots i.on{background:linear-gradient(160deg,var(--accent),var(--accent-2));box-shadow:0 3px 9px -2px color-mix(in srgb, var(--accent) 65%, transparent)}
 .lock .link{background:none;border:none;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-top:6px;cursor:pointer}
 .lock .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
-.lock .keypad button{background:rgba(255,255,255,.7);border:none;border-radius:50%;height:62px;font-family:'Jost',sans-serif;
-  font-size:21px;color:var(--ink);cursor:pointer;box-shadow:0 8px 18px -14px rgba(90,40,40,.5)}
+.lock .keypad button{background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.7);border-radius:50%;height:62px;
+  font-family:'Jost',sans-serif;font-size:21px;color:var(--ink);cursor:pointer;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 12px 26px -18px rgba(90,40,40,.65), inset 0 1px 0 rgba(255,255,255,.9)}
 .lock .keypad button.ghost{background:none;box-shadow:none;font-size:13px;color:var(--muted)}
 .bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .bcell{aspect-ratio:1;border-radius:10px;border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.72);
@@ -317,6 +325,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 <div class="toast" id="toast"></div>
 
 <div class="lock" id="lockScreen" hidden>
+  <div class="larch"></div>
   <div class="lock-inner">
     <div class="licon">&#128274;</div>
     <h2>Private, just for you</h2>
