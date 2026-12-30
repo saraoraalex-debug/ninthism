@@ -908,6 +908,8 @@ function screenToday(){
   <h1>${greet()}</h1>
   <p class="sub">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
 
+  ${focusCard()}
+
   <div class="card hero-card">
     <div class="caps">Today's goal</div>
     <h2>${g?esc(g.title):'Name the thing you want'}</h2>
@@ -2159,9 +2161,9 @@ function render(){
   applyTheme();
   document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'));
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(view==='proof'&&b.dataset.nav==='goals')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender'].includes(view)&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:screenProof};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:screenProof,steady:screenSteady,surrender:screenSurrender};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -2232,6 +2234,13 @@ document.addEventListener('click',e=>{
   if(act==='signAdd'){ openSignSheet(); return; }
   if(act==='delProof'){ S.proof=(S.proof||[]).filter(x=>x.id!==t.dataset.id); save(); render(); toast('Removed'); return; }
   if(act==='delSign'){ S.signs=(S.signs||[]).filter(x=>x.id!==t.dataset.id); save(); render(); toast('Removed'); return; }
+  if(act==='focusPick'){ openFocusSheet(); return; }
+  if(act==='focusSet'){ setFocus(t.dataset.id); return; }
+  if(act==='dqOpen'){ openDailySheet(); return; }
+  if(act==='srNew'){ openSurrenderSheet(); return; }
+  if(act==='srHold'){ const x=(S.surrender||[]).find(y=>y.id===t.dataset.id); if(x){ const d=new Date(); d.setDate(d.getDate()+7); x.dueAt=d.toLocaleDateString('en-CA'); x.status='held'; save(); render(); toast('Another week'); } return; }
+  if(act==='srLet'){ const x=(S.surrender||[]).find(y=>y.id===t.dataset.id); if(x){ x.status='released'; save(); render(); toast('Let go'); } return; }
+  if(act==='srDel'){ S.surrender=(S.surrender||[]).filter(y=>y.id!==t.dataset.id); save(); render(); return; }
   if(act==='nav'){ nav(t.dataset.k); return; }
   if(act==='lNew'){ const d=new Date(); d.setDate(d.getDate()+30); const openOn=d.toLocaleDateString('en-CA');
     const l={id:'lt'+Date.now(),body:'',createdAt:Date.now(),openOn:openOn,sealed:false};
@@ -2726,7 +2735,13 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
           <button class="btn small" data-act="signAdd">Add</button></div>
         ${signRows?`<div style="margin-top:10px">${signRows}</div>`:`<div class="note" style="margin-top:10px">No signs written yet.</div>`}
       </div>
-      <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>`;
+      <div class="card" style="margin-top:14px"><div class="caps">Also here</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn small ghost" data-act="nav" data-k="steady">When it doesn't feel like it's happening</button>
+        <button class="btn small ghost" data-act="nav" data-k="surrender">التسليم</button>
+        <button class="btn small ghost" data-act="dqOpen">Today's question</button>
+      </div></div>
+    <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>`;
   }
   function openProofSheet(){
     openSheet(`<h2>Something that came true</h2><p class="sub">Her words, the day it happened.</p>
@@ -2753,5 +2768,124 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
   window.proofOfGoal=proofOfGoal; window.screenProof=screenProof;
   window.openProofSheet=openProofSheet; window.openSignSheet=openSignSheet;
 })();</script>
+<script>(function NEWCODE(){
+  function weekKey(){ const d=new Date(); const off=(d.getDay()+6)%7; const m=new Date(d); m.setDate(d.getDate()-off); return m.toLocaleDateString('en-CA'); }
+  function focusGoal(){ const f=S.focus||{}; if(f.week!==weekKey()) return null; return (S.goals||[]).find(g=>g.id===f.goalId)||null; }
+  function focusCard(){
+    const g=focusGoal();
+    if(g) return `<div class="card" style="margin-top:14px">
+      <div class="caps">This week</div>
+      <h2>${esc(g.title)}</h2>
+      ${g.affirmation?`<div class="note" style="margin-top:8px">${esc(g.affirmation)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn small ghost" data-act="focusPick">Change</button>
+        <button class="btn small ghost" data-act="openGoal" data-id="${g.id}">Open goal</button>
+      </div></div>`;
+    return `<div class="card" style="margin-top:14px">
+      <div class="caps">This week</div>
+      <h2>Carry one goal this week</h2>
+      <div class="note" style="margin-top:8px">One thing to hold. Everything else can wait its turn.</div>
+      <div style="margin-top:12px"><button class="btn" data-act="focusPick">${(S.goals||[]).length?'Choose the goal for this week':'Create a goal first'}</button></div></div>`;
+  }
+  function openFocusSheet(){
+    const goals=(S.goals||[]).filter(g=>!g.done);
+    if(!goals.length){ closeSheet(); toast('Make a goal first'); return; }
+    const rows=goals.map(g=>`<button class="btn ghost" data-act="focusSet" data-id="${g.id}" style="margin-top:8px;text-align:left">${esc(g.title)}</button>`).join('');
+    openSheet(`<h2>This week</h2><p class="sub">One goal to carry. The rest stay where they are.</p>${rows}
+      <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+  }
+  function setFocus(id){
+    S.focus={week:weekKey(),goalId:id}; const g=(S.goals||[]).find(x=>x.id===id);
+    if(g){ S.activeGoal=id; } save(); closeSheet(); render(); toast('Carried for the week');
+  }
+  function dailySlot(){ const h=new Date().getHours(); return (h>=5&&h<15)?'morning':'night'; }
+  function dailyQ(slot){ return slot==='morning'?'إيه اللي نفسك يحصل النهاردة؟':'إيه اللي حصل؟'; }
+  function dailyEntry(){ const k=todayKey(); S.daily=S.daily||{}; S.daily[k]=S.daily[k]||{}; return S.daily[k]; }
+  function openDailySheet(slot){
+    slot=slot||dailySlot(); const q=dailyQ(slot);
+    const d=dailyEntry(); const cur=(slot==='morning'?d.morning:d.night)||'';
+    openSheet(`<h2 dir="rtl" style="font-size:23px;line-height:1.6">${q}</h2>
+      <p class="sub">${slot==='morning'?'One line for the morning.':'One line for the night. What happened goes to your signs.'}</p>
+      <textarea class="field" id="dqText" dir="auto" autocorrect="off" spellcheck="false" style="min-height:110px">${esc(cur)}</textarea>
+      <div style="height:14px"></div><button class="btn" id="dqSave">Save</button>
+      <div style="height:8px"></div><button class="btn ghost" data-act="closeSheet">Not now</button>`);
+    $('#dqSave').onclick=()=>{ const v=$('#dqText').value.trim(); const e=dailyEntry();
+      if(slot==='morning'){ e.morning=v; } else { e.night=v; if(v){ S.signs=S.signs||[]; S.signs.push({id:'sg'+Date.now(),text:v,at:todayKey(),from:'night'}); } }
+      save(); closeSheet(); render(); toast(slot==='morning'?'Kept for today':'Added to your signs'); };
+  }
+  function maybeAskDaily(){
+    const lk=document.querySelector('#lockScreen'); if(lk && !lk.hidden) return;
+    const slot=dailySlot(); const d=(S.daily||{})[todayKey()]||{};
+    if(slot==='morning'?d.morning:d.night) return;
+    const key='dqasked:'+todayKey()+slot; if(sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key,'1');
+    setTimeout(()=>openDailySheet(slot),400);
+  }
+  function screenSteady(){
+    const proofs=(S.proof||[]).slice().reverse();
+    const nights=[]; Object.keys(S.daily||{}).forEach(k=>{ const d=S.daily[k]; if(d&&d.night) nights.push({at:k,text:d.night}); });
+    const words=[...proofs.map(p=>({at:p.at,text:p.text,note:p.note})),...nights];
+    const one=words[0]||null; const two=words[1]||null;
+    return `<h1 style="font-size:30px;line-height:1.25">When it doesn't feel like it's happening</h1>
+      <p class="sub">It is happening. Slowly counts.</p>
+      <div class="card">
+        <div class="caps">Already true</div>
+        ${one?`<h2 style="margin-top:10px">${esc(one.text)}</h2>
+          ${one.note?`<div class="note" style="margin-top:8px">${esc(one.note)}</div>`:''}
+          <div class="caps" style="margin-top:12px">${ltDay(one.at)}</div>`
+          :`<div class="note" style="margin-top:10px">Nothing on the wall yet. Put one thing there, even a small one, and it will wait here for you.</div>`}
+      </div>
+      ${two?`<div class="card" style="margin-top:14px"><div class="caps">Your own words</div>
+        <div class="said" style="margin-top:10px;font-size:17px">${esc(two.text)}</div>
+        <div class="caps" style="margin-top:10px">${ltDay(two.at)}</div></div>`:''}
+      <div class="card" style="margin-top:14px">
+        <div class="note">Nothing to fix right now. Breathe out, then write one small thing you noticed today. That is the whole job.</div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn small" data-act="signAdd">Write a sign</button>
+        <button class="btn small ghost" data-act="nav" data-k="proof">Back</button></div>
+      </div>`;
+  }
+  function screenSurrender(){
+    const items=(S.surrender||[]).slice().reverse(); const today=todayKey();
+    const due=items.filter(x=>x.status==='held'&&String(x.dueAt)<=today);
+    const held=items.filter(x=>x.status==='held'&&String(x.dueAt)>today);
+    const done=items.filter(x=>x.status!=='held');
+    const dueCards=due.map(x=>`<div class="card" style="margin-top:14px">
+        <div class="caps">A week ago you wrote</div>
+        <h2 style="margin-top:8px">${esc(x.text)}</h2>
+        <div class="caps" dir="rtl" style="margin-top:14px;font-size:13px">لسه ماسكة فيها؟</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn small" data-act="srHold" data-id="${x.id}">Still holding it</button>
+          <button class="btn small ghost" data-act="srLet" data-id="${x.id}">I let it go</button>
+        </div></div>`).join('');
+    const heldRows=held.map(x=>`<div class="row-item"><div><div class="said">${esc(x.text)}</div>
+        <div class="caps" style="margin-top:4px">Closed until ${ltDay(x.dueAt)}</div></div>
+        <button class="btn small ghost" data-act="srDel" data-id="${x.id}" style="margin-left:auto;padding:6px 10px">×</button></div>`).join('');
+    const doneRows=done.map(x=>`<div class="row-item"><div><div class="said" style="opacity:.75">${esc(x.text)}</div>
+        <div class="caps" style="margin-top:4px">${x.status==='released'?'Let go':'Held again'}</div></div>
+        <button class="btn small ghost" data-act="srDel" data-id="${x.id}" style="margin-left:auto;padding:6px 10px">×</button></div>`).join('');
+    return `<h1>التسليم</h1><p class="sub">Write what you are gripping. It closes for a week, then it asks you once.</p>
+      ${dueCards}
+      <div class="card" style="margin-top:14px">
+        <div class="caps">Closed</div>
+        ${heldRows?`<div style="margin-top:10px">${heldRows}</div>`:`<div class="note" style="margin-top:10px">Nothing closed right now. Write the thing you keep holding, and let the week carry it.</div>`}
+        <div style="margin-top:14px"><button class="btn" data-act="srNew">Write something to hand over</button></div>
+      </div>
+      ${doneRows?`<div class="card" style="margin-top:14px"><div class="caps">What you let go</div><div style="margin-top:10px">${doneRows}</div></div>`:''}
+      <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="proof">Back</button>`;
+  }
+  function openSurrenderSheet(){
+    openSheet(`<h2>التسليم</h2><p class="sub">What are you gripping? Write it once. It closes for a week.</p>
+      <textarea class="field" id="srText" dir="auto" autocorrect="off" spellcheck="false" style="min-height:110px" placeholder="The flat. The answer. The money."></textarea>
+      <div style="height:14px"></div><button class="btn" id="srSave">Close it for a week</button>
+      <div style="height:8px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+    $('#srSave').onclick=()=>{ const v=$('#srText').value.trim(); if(!v){ toast('Write it first'); return; }
+      const d=new Date(); d.setDate(d.getDate()+7);
+      S.surrender=S.surrender||[]; S.surrender.push({id:'sr'+Date.now(),text:v,at:todayKey(),dueAt:d.toLocaleDateString('en-CA'),status:'held'});
+      save(); closeSheet(); render(); toast('Closed for a week'); };
+  }
+  window.focusCard=focusCard; window.openFocusSheet=openFocusSheet; window.setFocus=setFocus;
+  window.openDailySheet=openDailySheet; window.maybeAskDaily=maybeAskDaily;
+  window.screenSteady=screenSteady; window.screenSurrender=screenSurrender; window.openSurrenderSheet=openSurrenderSheet;
+})();setTimeout(maybeAskDaily,900);</script>
 </body>
 </html>
