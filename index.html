@@ -15,26 +15,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
-  --accent:#7d1f3a; --accent-2:#c98b9e; --accent-3:#f6e3e7;
-  --bg:#fbf4f5; --bg-2:#f4e8ea; --card:#ffffff; --ink:#2a1418; --muted:#8b6f76;
-  --line:rgba(36,26,29,.08); --shadow:0 18px 40px -24px rgba(80,30,45,.45);
+  --accent:#b85138; --accent-2:#FBA2AB; --accent-3:#F9DFC3;
+  --bg:#FBF2E7; --bg-2:#F6EBD9; --card:#ffffff; --ink:#3A2018; --muted:#8B6A5C;
+  --line:rgba(58,32,24,.09); --shadow:0 18px 40px -24px rgba(150,90,70,.35);
   --radius:26px; --radius-sm:18px;
   --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
   --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-[data-theme="green"]{--accent:#2f6b4f;--accent-2:#7fae93;--accent-3:#e0eee6;--bg:#f7faf8;--bg-2:#eef5f0;--card:#fff;--ink:#16241d;--muted:#78897f;--shadow:0 18px 40px -24px rgba(20,60,40,.42)}
-[data-theme="green"]{--accent:#2f6b4f;--accent-2:#7fae93;--accent-3:#e0eee6;--bg:#f7faf8;--bg-2:#eef5f0;--card:#fff;--ink:#16241d;--muted:#78897f;--shadow:0 18px 40px -24px rgba(20,60,40,.42)}
-[data-theme="blue"]{--accent:#1f4f8a;--accent-2:#7fa3c9;--accent-3:#e2ecf7;--bg:#f6f9fc;--bg-2:#eaf1f8;--card:#fff;--ink:#111d2b;--muted:#70808f;--shadow:0 18px 40px -24px rgba(20,50,90,.42)}
-[data-theme="cream"]{--accent:#8a6a3f;--accent-2:#c9b08a;--accent-3:#f4ecdd;--bg:#fbf7ee;--bg-2:#f3ebdb;--card:#fffdf7;--ink:#2a2318;--muted:#8a7f6b;--shadow:0 18px 40px -24px rgba(90,70,40,.40)}
-[data-theme="gold"]{--accent:#9a7b1f;--accent-2:#c9a94a;--accent-3:#f0e6c8;--bg:#faf8f2;--bg-2:#f2eee0;--card:#fff;--ink:#141310;--muted:#7d7565;--shadow:0 18px 40px -24px rgba(70,60,20,.42)}
-[data-theme="lavender"]{--accent:#6b52a3;--accent-2:#b3a1d4;--accent-3:#ece6f6;--bg:#faf8fd;--bg-2:#f2edf9;--card:#fff;--ink:#1e1a29;--muted:#8a8398;--shadow:0 18px 40px -24px rgba(60,40,100,.42)}
+[data-theme="peach"]{--accent:#b85138;--accent-2:#FBA2AB;--accent-3:#F9DFC3;--bg:#FBF2E7;--bg-2:#F6EBD9;--card:#fff;--ink:#3A2018;--muted:#8B6A5C}
+[data-theme="sky"]{--accent:#2E6D9E;--accent-2:#A8D0EF;--accent-3:#FFF9E6;--bg:#E9F4FC;--bg-2:#D9EDF9;--card:#fff;--ink:#12324A;--muted:#5C7C93}
+[data-theme="roseblue"]{--accent:#CE5182;--accent-2:#F2B0CD;--accent-3:#D2ECFB;--bg:#FEEFF3;--bg-2:#FDE3EB;--card:#fff;--ink:#3A1B28;--muted:#8C6575}
+[data-theme="burgundy"]{--accent:#800021;--accent-2:#C24366;--accent-3:#FFE1EF;--bg:#FDF0F5;--bg-2:#FBDDE8;--card:#fff;--ink:#3B0016;--muted:#8B5A6C}
+[data-theme="lilac"]{--accent:#7A4FA6;--accent-2:#E3AADD;--accent-3:#F6BCBA;--bg:#F7ECFA;--bg-2:#F0E2F4;--card:#fff;--ink:#2A1B33;--muted:#7A6486}
 [data-mode="dark"]{--bg:#15100f;--bg-2:#1d1719;--card:#221b1d;--ink:#f6eef0;--muted:#a6979b;--line:rgba(255,255,255,.09);--shadow:0 20px 44px -26px rgba(0,0,0,.9)}
-[data-mode="dark"][data-theme="pink"]{--accent:#b8486b;--accent-2:#7d2c45;--accent-3:#3a2028;--bg:#171011;--bg-2:#201618;--card:#241a1c;--ink:#f8eef0;--muted:#a9929a}
-[data-mode="dark"][data-theme="green"]{--accent:#3f8a63;--accent-2:#2b6248;--accent-3:#1e2f26;--bg:#0f1512;--bg-2:#161f1a;--card:#1a241e;--ink:#eef6f1;--muted:#93a89c}
-[data-mode="dark"][data-theme="blue"]{--accent:#2f6fb5;--accent-2:#1f4f8a;--accent-3:#1b2b3d;--bg:#0d1218;--bg-2:#141c25;--card:#18212b;--ink:#eaf2fa;--muted:#8fa2b5}
-[data-mode="dark"][data-theme="cream"]{--accent:#a67c45;--accent-2:#7a5a31;--accent-3:#332a1e;--bg:#14110c;--bg-2:#1d1812;--card:#221c15;--ink:#f7f0e2;--muted:#a99a80}
-[data-mode="dark"][data-theme="gold"]{--accent:#a3821f;--accent-2:#d9b95c;--accent-3:#2a2416;--bg:#0b0b0a;--bg-2:#121110;--card:#171614;--ink:#f6f1e2;--muted:#a49a85}
-[data-mode="dark"][data-theme="lavender"]{--accent:#7a5fb5;--accent-2:#5a4390;--accent-3:#2b2439;--bg:#100e16;--bg-2:#171420;--card:#1d1927;--ink:#f3effc;--muted:#9f97b0}
+[data-mode="dark"][data-theme="peach"]{--accent:#F0A48C;--accent-2:#8E4B3B;--accent-3:#3A241D;--bg:#171210;--bg-2:#201815;--card:#241A17;--ink:#F9EFE6;--muted:#B39A8A}
+[data-mode="dark"][data-theme="sky"]{--accent:#A8D0EF;--accent-2:#3C6A93;--accent-3:#1C2A36;--bg:#0D141B;--bg-2:#141D26;--card:#18222C;--ink:#EAF3FA;--muted:#8FA6B8}
+[data-mode="dark"][data-theme="roseblue"]{--accent:#F2B0CD;--accent-2:#A23F66;--accent-3:#2C1B24;--bg:#160F14;--bg-2:#1F151C;--card:#251A22;--ink:#FBEDF3;--muted:#B39AA6}
+[data-mode="dark"][data-theme="burgundy"]{--accent:#FF69B4;--accent-2:#8B0E36;--accent-3:#2A0C18;--bg:#14060C;--bg-2:#1E0A12;--card:#250D16;--ink:#FCEEF3;--muted:#B4919F}
+[data-mode="dark"][data-theme="lilac"]{--accent:#C8A8E9;--accent-2:#6B4E93;--accent-3:#2B2439;--bg:#100E16;--bg-2:#171420;--card:#1D1927;--ink:#F3EFFC;--muted:#9F97B0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--ui);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -186,13 +184,13 @@ const todayKey=()=>new Date().toLocaleDateString('en-CA');
 const monthKey=()=>todayKey().slice(0,7);
 
 const blank=()=>({
-  theme:'pink', mode:'light',
+  theme:'peach', mode:'light',
   goals:[], activeGoal:null, already:[], instant:[],
   days:{},              // 'YYYY-MM-DD' -> {reps, ticks, routine:{morning:[],day:[],night:[]}}
   freezes:{month:monthKey(), left:2, used:[]},
   journals:[], vision:[],
   moon:{},
-  sound:{bg:'rain', band:'theta', voice:.85, back:.45, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
+  affs:[],sound:{bg:'rain', band:'theta', voice:.85, back:.45, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
   audio:[],
   totalReps:0
 });
@@ -497,11 +495,11 @@ function audioLib(){
   (S.goals||[]).forEach(g=>(g.playlist||[]).forEach(t=>{ if(t&&t.id&&!S.audio.some(x=>x.id===t.id)) S.audio.push({id:t.id,name:t.name}); }));
   return S.audio;
 }
-async function addAudioFiles(files){
+async function addAudioFiles(files,kind){
   const added=[];
   for(const f of files){
     const id='a'+Date.now()+Math.random().toString(36).slice(2,7);
-    try{ await putBlob(id,f); S.audio=S.audio||[]; S.audio.push({id,name:f.name}); added.push({id,name:f.name}); }
+    try{ await putBlob(id,f); S.audio=S.audio||[]; S.audio.push({id,name:f.name,kind:kind||'music'}); added.push({id,name:f.name}); }
     catch(e){ toast('Could not save that file'); }
   }
   save(); return added;
@@ -667,22 +665,56 @@ function screenGoal(){
 
 function screenSound(){
   const s=S.sound; const lib=audioLib();
+  const voiceTracks=lib.filter(t=>t.kind!=='music');
+  const musicTracks=lib.filter(t=>t.kind==='music');
+  const affs=S.affs||[];
   const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['birds','Birds'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
-  const bands=['delta','theta','alpha','beta'].map(k=>[k,BANDS[k].name+' · '+BANDS[k].beat+' Hz']);
-  return `<h1>Sound</h1><p class="sub">One library, two levels, your voice on top.</p>
+  const bands=['delta','theta','alpha','beta'].map(k=>[k,BANDS[k].name+' \u00b7 '+BANDS[k].beat+' Hz']);
+  const row=t=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="pickVoice" data-id="${t.id}">${s.voiceTrack===t.id?'\u25cf ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">\u00d7</button></div>`;
+  return `<h1>Sound</h1><p class="sub">Four things, all here.</p>
+
   <div class="card">
-    <div class="caps">Background</div>
-    <div class="chip-row" style="margin-top:10px">${bgs.map(([k,l])=>`<button class="chip ${s.bg===k?'on':''}" data-act="bg" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="caps">1 \u00b7 Your affirmations</div>
+    <div class="tiny muted" style="margin-top:6px">Write them, or record them in your voice. A recording plays under the background at the voice level.</div>
+    <div style="margin-top:12px"><textarea class="field" id="affIn" style="min-height:70px" dir="auto" autocorrect="off" spellcheck="false" placeholder="I am\u2026"></textarea></div>
+    <div class="chip-row" style="margin-top:8px"><button class="chip" data-act="addAff">Add affirmation</button></div>
+    ${affs.length?`<div class="list" style="margin-top:10px">${affs.map((a,i)=>`<div class="row-item"><div class="said" dir="auto" style="flex:1">${esc(a)}</div><button class="x" data-act="delAff" data-i="${i}">\u00d7</button></div>`).join('')}</div>`:''}
     <div class="hr"></div>
-    <div class="row"><div><div class="caps">Binaural</div><div class="tiny muted">Needs headphones</div></div>
+    <div class="chip-row">
+      <button class="chip" data-act="recVoice" id="recBtn">Record your voice</button>
+      <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
+    </div>
+    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(row).join(''):'<div class="tiny muted">No recordings yet.</div>'}</div>
+  </div>
+
+  <div class="card">
+    <div class="caps">2 \u00b7 Your music</div>
+    <div class="tiny muted" style="margin-top:6px">Pick any audio file from your phone. It is saved here and plays with the background.</div>
+    <div style="margin-top:12px"><button class="btn" data-act="addMusic">+ Add music from your phone</button></div>
+    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(row).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
+    <div class="hr"></div>
+    <div class="tiny muted">Or paste a link to a direct audio file.</div>
+    <div style="margin-top:8px"><input class="field" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
+    <div class="chip-row" style="margin-top:8px"><button class="chip" data-act="addLink">Add link</button></div>
+  </div>
+
+  <div class="card">
+    <div class="caps">3 \u00b7 Real sounds</div>
+    <div class="tiny muted" style="margin-top:6px">Fire, rain, sea and birds are real recordings. Brown, pink and white noise are generated.</div>
+    <div class="chip-row" style="margin-top:10px">${bgs.map(([k,l])=>`<button class="chip ${s.bg===k?'on':''}" data-act="bg" data-k="${k}">${l}</button>`).join('')}</div>
+  </div>
+
+  <div class="card">
+    <div class="caps">4 \u00b7 Binaural</div>
+    <div class="row" style="margin-top:6px"><div class="tiny muted">Needs headphones \u00b7 ${(BANDS[s.band]||BANDS.theta).beat} Hz beat</div>
       <button class="chip ${s.binaural?'on':''}" data-act="bin">${s.binaural?'On':'Off'}</button></div>
     <div class="chip-row" style="margin-top:10px">${bands.map(([k,l])=>`<button class="chip ${s.band===k?'on':''}" data-act="band" data-k="${k}">${l}</button>`).join('')}</div>
   </div>
 
   <div class="card">
-    <div class="caps">Voice · ${Math.round(s.voice*100)}%</div>
+    <div class="caps">Voice \u00b7 ${Math.round(s.voice*100)}%</div>
     <input class="slider" type="range" min="0" max="1" step="0.01" value="${s.voice}" data-act="voice">
-    <div class="caps" style="margin-top:12px">Background · ${Math.round(s.back*100)}%</div>
+    <div class="caps" style="margin-top:12px">Background \u00b7 ${Math.round(s.back*100)}%</div>
     <input class="slider" type="range" min="0" max="1" step="0.01" value="${s.back}" data-act="back">
     <div class="hr"></div>
     <div class="chip-row">
@@ -690,30 +722,10 @@ function screenSound(){
       <button class="chip ${s.mode==='sub'?'on':''}" data-act="mode" data-k="sub">Subliminal</button>
     </div>
     <div class="note" style="margin-top:10px">${s.mode==='sub'?'Your voice sits low under the background.':'Your voice sits clearly above the background.'}</div>
-  </div>
-
-  <div class="card">
-    <div class="caps">Your affirmations</div>
-    <div class="tiny muted" style="margin-top:6px">Record with the phone mic, or add files. The one you pick plays under the background at the voice level, and the same files are there for any goal's playlist.</div>
-    <div class="list" style="margin-top:10px">
-      ${lib.length?lib.map(t=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="pickVoice" data-id="${t.id}">${s.voiceTrack===t.id?'● ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">×</button></div>`).join(''):'<div class="tiny muted">Nothing yet. Add one and it plays under the rain.</div>'}
-    </div>
-    <div style="margin-top:12px"><input class="field" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
-    <div class="chip-row" style="margin-top:8px">
-      <button class="chip" data-act="addLink">Add link</button>
-    </div>
-    <div class="tiny muted" style="margin-top:8px">Direct audio files only: .mp3, .m4a, .wav or .ogg.</div>
-    <div class="chip-row" style="margin-top:12px">
-      <button class="chip" data-act="addVoice">Add files</button>
-      <button class="chip" data-act="recVoice" id="recBtn">Record</button>
-      <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
-    </div>
-  </div>
-
-  <div class="card">
+    <div class="hr"></div>
     <div class="caps">Timer</div>
     <div class="chip-row" style="margin-top:10px">
-      ${[[0,'∞'],[30,'30 min'],[60,'60 min']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="timer" data-k="${v}">${l}</button>`).join('')}
+      ${[[0,'\u221e'],[30,'30 min'],[60,'60 min']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="timer" data-k="${v}">${l}</button>`).join('')}
     </div>
     <div style="margin-top:16px"><button class="btn" data-act="play">${A.playing?'Stop':'Play'}</button></div>
     <div class="note" style="margin-top:10px">Binaural beats: keep the level comfortable, below 85 dB, and check with your doctor first if you have a history of seizures.</div>
@@ -853,12 +865,19 @@ document.addEventListener('click',e=>{
   if(act==='addImage'){ pickImage(); return; }
   if(act==='delImage'){ const g=goal(); g.images.splice(+t.dataset.i,1); save(); render(); return; }
   if(act==='addAudio'){ pickAudio(); return; }
+  if(act==='addMusic'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
+    inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files,'music');
+      if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Music added'); } };
+    inp.click(); return; }
+  if(act==='addAff'){ const el=$('#affIn'); const v=(el&&el.value||'').trim(); if(!v) return;
+    S.affs=S.affs||[]; S.affs.push(v); save(); render(); toast('Added'); return; }
+  if(act==='delAff'){ const i=Number(t.dataset.i); S.affs=(S.affs||[]).filter((_,n)=>n!==i); save(); render(); return; }
   if(act==='addLink'){ const el=$('#linkIn'); const v=(el&&el.value||'').trim(); if(!v) return;
     if(!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(v)){ toast('That is not a direct audio file. Use a link that ends in .mp3, .m4a, .wav or .ogg.'); return; }
     let name=v.split('/').pop().split('?')[0]||'Linked track';
-    const id='u'+Date.now(); S.audio=S.audio||[]; S.audio.push({id,name,url:v}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Linked'); return; }
+    const id='u'+Date.now(); S.audio=S.audio||[]; S.audio.push({id,name,url:v,kind:'music'}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Linked'); return; }
   if(act==='addVoice'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
-    inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files);
+    inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files,'voice');
       if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Added'); } };
     inp.click(); return; }
   if(act==='pickVoice'){ S.sound.voiceTrack=t.dataset.id; save(); if(A.playing) startSound(); render(); return; }
@@ -987,7 +1006,7 @@ async function recordVoice(){
       recStream=null;
       const blob=new Blob(recChunks,{type:mr.mimeType||'audio/webm'});
       const id='a'+Date.now()+Math.random().toString(36).slice(2,7);
-      try{ await putBlob(id,blob); S.audio=S.audio||[]; S.audio.push({id,name:'Recording '+(S.audio.length+1)}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Recorded'); }
+      try{ await putBlob(id,blob); S.audio=S.audio||[]; S.audio.push({id,name:'Recording '+(S.audio.length+1),kind:'voice'}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Recorded'); }
       catch(e){ toast('Could not save the recording'); }
     };
     mr.start();
@@ -1012,10 +1031,11 @@ function pickAudio(){
 
 /* ---------- chrome ---------- */
 $('#modeBtn').onclick=()=>{ S.mode=S.mode==='light'?'dark':'light'; save(); render(); };
-$('#themeBtn').onclick=()=>{ const order=['pink','green','blue','cream','gold','lavender']; const label={pink:'Pink & burgundy',green:'Green',blue:'Blue',cream:'Cream',gold:'Black & gold',lavender:'Lavender'}; S.theme=order[(order.indexOf(S.theme)+1)%order.length]; save(); render(); toast(label[S.theme]||S.theme); };
+$('#themeBtn').onclick=()=>{ const order=['peach','sky','roseblue','burgundy','lilac']; const label={peach:'Peach & cream',sky:'Sky',roseblue:'Pink & blue',burgundy:'Burgundy',lilac:'Lilac'}; S.theme=order[(order.indexOf(S.theme)+1)%order.length]; save(); render(); toast(label[S.theme]||S.theme); };
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>nav(b.dataset.nav));
 
 /* ---------- boot ---------- */
+if(!['peach','sky','roseblue','burgundy','lilac'].includes(S.theme)) S.theme='peach';
 applyTheme();
 render();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
