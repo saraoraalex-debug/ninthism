@@ -1,0 +1,12 @@
+{
+  "name": "Ninthism",
+  "short_name": "Ninthism",
+  "description": "Goals, affirmations, sound and routine in one place.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#faf7f8",
+  "theme_color": "#b03a5b",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
