@@ -403,6 +403,30 @@ function stopSound(){
   if(g&&g.stop){ setTimeout(()=>{ try{ g.stop(); }catch(e){} }, 400); }
   A.playing=false; A.oscL=A.oscR=A.back=null; A.master=null; keepAlive(false);
 }
+function updateSleepLeft(){
+  const el=document.getElementById('sleepLeft'); if(!el) return;
+  if(!A.timerEnd){ el.textContent=''; return; }
+  const s=Math.max(0,Math.round((A.timerEnd-Date.now())/1000));
+  el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left';
+}
+function startSleepTimer(min){
+  clearTimeout(A.timer); clearInterval(A.tick); A.timerEnd=0;
+  if(!min){ render(); return; }
+  A.timerEnd=Date.now()+min*60000;
+  A.timer=setTimeout(sleepFade, min*60000);
+  A.tick=setInterval(updateSleepLeft,1000);
+  render();
+}
+function cancelSleepTimer(){ clearTimeout(A.timer); clearInterval(A.tick); A.timer=null; A.timerEnd=0; render(); toast('Sleep timer off'); }
+function sleepFade(){
+  try{ if(A.ctx&&A.master){ const t=A.ctx.currentTime, m=A.master; m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(m.gain.value,t); m.gain.linearRampToValueAtTime(0,t+3); } }catch(e){}
+  [AMB.el,A.voiceEl,A.musicEl].forEach(el=>{
+    if(!el) return; const v0=el.volume||0; let n=0;
+    const iv=setInterval(()=>{ n++; el.volume=Math.max(0,v0*(1-n/30)); if(n>=30) clearInterval(iv); },100);
+  });
+  clearInterval(A.tick); A.timerEnd=0;
+  setTimeout(()=>{ stopSound(); render(); toast('Sleep timer done'); }, 3200);
+}
 function startSound(){
   const c=ctx(); stopSound();
   const master=c.createGain(); master.connect(c.destination);
@@ -416,7 +440,7 @@ function startSound(){
   if(S.sound.binaural){ const b=binGraph(c,lim,S.sound.band); A.oscL=b.L; A.oscR=b.R; }
   startVoice(); startMusic();
   A.playing=true; keepAlive(true);
-  if(S.sound.timer>0){ A.timer=setTimeout(()=>{ stopSound(); render(); toast('Timer done'); }, S.sound.timer*60000); }
+  if(S.sound.timer>0){ if(!A.timerEnd) startSleepTimer(S.sound.timer); }
 }
 
 /* ---------- per-goal playlist player ---------- */
@@ -756,10 +780,12 @@ function screenSound(){
     </div>
     <div class="note" style="margin-top:10px">${s.mode==='sub'?'Your voice sits low under the background.':'Your voice sits clearly above the background.'}</div>
     <div class="hr"></div>
-    <div class="caps">Timer</div>
+    <div class="caps">Sleep timer</div>
+    <div class="tiny muted" style="margin-top:6px">Everything fades out and stops on its own.</div>
     <div class="chip-row" style="margin-top:10px">
-      ${[[0,'\u221e'],[30,'30 min'],[60,'60 min']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="timer" data-k="${v}">${l}</button>`).join('')}
+      ${[[0,'Off'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="sleep" data-k="${v}">${l}</button>`).join('')}
     </div>
+    ${A.timerEnd?`<div class="row" style="margin-top:12px"><div class="caps" id="sleepLeft"></div><button class="chip" data-act="cancelSleep">Cancel</button></div>`:''}
     <div style="margin-top:16px"><button class="btn" data-act="play">${A.playing?'Stop':'Play'}</button></div>
     <div class="note" style="margin-top:10px">Binaural beats: keep the level comfortable, below 85 dB, and check with your doctor first if you have a history of seizures.</div>
   </div>`;
@@ -885,6 +911,8 @@ document.addEventListener('click',e=>{
   if(act==='bin'){ S.sound.binaural=!S.sound.binaural; save(); if(A.playing) startSound(); render(); return; }
   if(act==='band'){ S.sound.band=t.dataset.k; save(); if(A.playing) startSound(); render(); return; }
   if(act==='mode'){ S.sound.mode=t.dataset.k; S.sound.voice=t.dataset.k==='sub'?0.18:0.85; save(); if(A.playing) startSound(); render(); return; }
+  if(act==='sleep'){ S.sound.timer=+t.dataset.k; save(); if(A.playing) startSleepTimer(S.sound.timer); else render(); return; }
+  if(act==='cancelSleep'){ cancelSleepTimer(); return; }
   if(act==='timer'){ S.sound.timer=+t.dataset.k; save(); render(); return; }
   if(act==='play'){ if(A.playing){ stopSound(); } else { startSound(); } render(); return; }
   if(act==='freeze'){ refreshFreezes(); const k=todayKey();
@@ -1084,6 +1112,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>nav(b.dataset
 if(!['peach','sky','roseblue','burgundy','lilac'].includes(S.theme)) S.theme='peach';
 applyTheme();
 render();
+updateSleepLeft();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>
