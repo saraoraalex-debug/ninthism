@@ -161,6 +161,8 @@ body.wide .wrap{max-width:1180px;padding-left:22px;padding-right:22px}
 .bimg{position:absolute;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;
   box-shadow:0 18px 38px -20px rgba(90,40,40,.6);background:var(--bg-2)}
 .bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bimg .brot{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.88);
+  color:var(--accent);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:grab;touch-action:none}
 .bimg .bres{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.88);
   color:var(--accent);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:nwse-resize;touch-action:none}
 .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -1066,8 +1068,8 @@ function screenBoard(){
   const items=S.board||[];
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
   <h1>Vision board</h1><p class="sub">A wide board. Drag the empty space to move around it.</p>
-  ${items.length?`<div class="board-wrap"><div class="board" id="board" style="width:${BW}px;height:${BH}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px">
-      <img data-bid="${b.id}" alt=""><div class="bres" data-bresize="${b.id}">⤢</div></div>`).join('')}</div></div>
+  ${items.length?`<div class="board-wrap"><div class="board" id="board" style="width:${BW}px;height:${BH}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
+      <img data-bid="${b.id}" alt=""><div class="brot" data-brot="${b.id}">↻</div><div class="bres" data-bresize="${b.id}">⤢</div></div>`).join('')}</div></div>
     <div class="row" style="margin-top:10px;gap:8px">
       <button class="chip" data-act="bZoomOut" aria-label="Zoom out">−</button>
       <button class="chip" data-act="bZoomIn" aria-label="Zoom in">+</button>
@@ -1165,7 +1167,12 @@ let BN={id:null};
 function openBoardNote(id){
   const it=boardItem(id); if(!it) return; BN={id};
   openSheet(`<h2>What you want from this</h2><p class="sub">Your words, any language.</p>
-    <img id="bNoteImg" data-bid="${id}" style="width:100%;max-height:190px;object-fit:cover;border-radius:16px;margin-bottom:12px;background:var(--bg-2)">
+    <div style="width:100%;height:190px;overflow:hidden;border-radius:16px;background:var(--bg-2);margin-bottom:12px;display:grid;place-items:center">
+      <img id="bNoteImg" data-bid="${id}" style="max-width:100%;max-height:190px;transform:rotate(${it.rot||0}deg)">
+    </div>
+    <div class="row" style="gap:10px;margin-bottom:4px"><span class="tiny muted">Tilt</span>
+      <input type="range" min="-180" max="180" step="1" value="${Math.round(it.rot||0)}" id="bRot" data-act="bRot" data-id="${id}" style="flex:1">
+      <span class="tiny muted" id="bRotVal">${Math.round(it.rot||0)}°</span></div>
     <textarea class="field" id="bNote" dir="auto" autocorrect="off" spellcheck="false" placeholder="What is this photo for? What exactly do you want?">${esc(it.note||'')}</textarea>
     <div style="height:14px"></div><button class="btn" data-act="bSave">Save</button>
     <div class="chip-row" style="margin-top:12px"><button class="chip" data-act="bCrop" data-id="${id}">Crop</button><button class="chip" data-act="bDel">Remove photo</button></div>
@@ -1181,6 +1188,11 @@ document.addEventListener('pointerdown',e=>{
   const img=e.target.closest('[data-bimg]');
   if(img){
     const it=boardItem(img.dataset.bimg); if(!it) return;
+    const rh=e.target.closest('[data-brot]');
+    if(rh){ const r=img.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      BD={mode:'rotate',it,el:img,cx,cy,a0:Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI,r0:it.rot||0,moved:false};
+      try{ img.setPointerCapture(e.pointerId); }catch(err){}
+      return; }
     const h=e.target.closest('[data-bresize]');
     BD={mode:h?'resize':'move',it,el:img,sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w,moved:false};
     try{ img.setPointerCapture(e.pointerId); }catch(err){}
@@ -1198,6 +1210,10 @@ document.addEventListener('pointermove',e=>{
   if(BD){
     const dx=e.clientX-BD.sx, dy=e.clientY-BD.sy;
     if(Math.abs(dx)>6||Math.abs(dy)>6) BD.moved=true;
+    if(BD.mode==='rotate'){
+      const ang=Math.atan2(e.clientY-BD.cy,e.clientX-BD.cx)*180/Math.PI;
+      BD.it.rot=Math.round(BD.r0+(ang-BD.a0)); BD.el.style.transform='rotate('+BD.it.rot+'deg)'; BD.moved=true; return;
+    }
     if(BD.mode==='move'){
       BD.it.x=Math.round(BD.x0+dx/BV.s); BD.it.y=Math.round(BD.y0+dy/BV.s);
       BD.el.style.left=BD.it.x+'px'; BD.el.style.top=BD.it.y+'px';
@@ -1467,6 +1483,10 @@ document.addEventListener('click',e=>{
     if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
     S.challenges=chals().filter(x=>x.id!==c.id); resyncChalDays(); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
   if(act==='bAdd'){ addBoardPhotos(); return; }
+  if(act==='bRot'){ const it=boardItem(t.dataset.id); if(!it) return; it.rot=+t.value; save();
+    const el=document.querySelector('.bimg[data-bimg="'+it.id+'"]'); if(el) el.style.transform='rotate('+it.rot+'deg)';
+    const v=document.querySelector('#bRotVal'); if(v) v.textContent=Math.round(it.rot)+'°';
+    const im=document.querySelector('#bNoteImg'); if(im) im.style.transform='rotate('+it.rot+'deg)'; return; }
   if(act==='bCrop'){ const it=boardItem(t.dataset.id); if(it){ const ta=$('#bNote'); if(ta) it.note=ta.value; save(); } cropOpen(t.dataset.id); return; }
   if(act==='bNoteBack'){ openBoardNote(t.dataset.id); return; }
   if(act==='cropAspect'){ CR.aspect=+t.dataset.k; document.querySelectorAll('#cropAsp .chip').forEach(b=>b.classList.toggle('on',+b.dataset.k===CR.aspect)); cropPaint(); return; }
