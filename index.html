@@ -814,15 +814,25 @@ function stopMusic(){ try{ if(A.musicEl){ A.musicEl.pause(); } }catch(e){} }
 function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); if(v!=='board') BVI=false; if(v!=='planner') PC=null; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- screens ---------- */
+function moodOf(k){ return +(((S.mood||{})[k])||0); }
+function moodRow(){
+  const k=todayKey(); const v=moodOf(k);
+  const opts=[['heavy',1],['low',2],['okay',3],['good',4],['light',5]];
+  return `<div style="border-top:1px solid rgba(120,90,70,.10);padding:13px 0">
+    <div style="font-size:14.5px">How it feels</div>
+    <div class="tiny muted" style="margin:2px 0 8px">${v?'Saved for today':'Tap the one that fits'}</div>
+    <div style="display:flex;gap:6px">${opts.map(([lab,n])=>`<button data-act="mood" data-k="${n}" style="flex:1;border:1px solid ${v===n?'transparent':'rgba(120,90,70,.14)'};border-radius:12px;padding:9px 2px;font:inherit;font-size:10.5px;letter-spacing:.02em;cursor:pointer;background:${v===n?'var(--accent)':'rgba(255,255,255,.55)'};color:${v===n?'#fff':'var(--muted)'}">${lab}</button>`).join('')}</div>
+  </div>`;
+}
 function pracStats(){
   const k=todayKey();
   const m55=+((methData('m55').counts||{})[k])||0;
-  const gd=gratDone(); const jw=(jtext(k)||'').trim().length>0; const st=streak();
-  return {m55,gd,jw,st,done:(m55>0?1:0)+(gd>0?1:0)+(jw?1:0)};
+  const gd=gratDone(); const jw=(jtext(k)||'').trim().length>0; const st=streak(); const md=moodOf(k);
+  return {m55,gd,jw,st,md,done:(m55>0?1:0)+(gd>0?1:0)+(jw?1:0)+(md>0?1:0)};
 }
 function refreshPractice(){
   const p=pracStats();
-  const h=document.querySelector('#pracHead'); if(h) h.textContent=p.done+' of 3 done'+(p.st>0?' \u00b7 '+p.st+'-day streak':'');
+  const h=document.querySelector('#pracHead'); if(h) h.textContent=p.done+' of 4 done'+(p.st>0?' \u00b7 '+p.st+'-day streak':'');
   const r=document.querySelector('#prac55'); if(r) r.textContent=p.m55?p.m55+' of 55 repeats today':'Not started yet';
 }
 function practiceCard(){
@@ -833,10 +843,11 @@ function practiceCard(){
     <div style="display:flex;align-items:center;gap:10px"><div class="tiny" style="color:var(--accent)">${ok?'\u2713':''}</div><div class="icon-btn">\u203a</div></div></div>`;
   return `<div class="card">
     <div class="caps">Today's practice</div>
-    <h2 id="pracHead" style="font-size:18px;margin-bottom:2px">${done} of 3 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
+    <h2 id="pracHead" style="font-size:18px;margin-bottom:2px">${done} of 4 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
     ${row('55 \u00d7 5', m55?m55+' of 55 repeats today':'Not started yet','methOpen','m55',m55>0,'prac55')}
     ${row('Gratitude', gd+' of 3 written','nav','gratitude',gd>0)}
     ${row('Journal', jw?'Written today':'Not written yet','nav','journal',jw)}
+    ${moodRow()}
   </div>`;
 }
 function screenToday(){
@@ -2118,6 +2129,7 @@ document.addEventListener('click',e=>{
   if(act==='cDel'){ const c=chalById(CH.id); if(!c) return;
     if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
     S.challenges=chals().filter(x=>x.id!==c.id); resyncChalDays(); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
+  if(act==='mood'){ S.mood=S.mood||{}; S.mood[todayKey()]=+t.dataset.k; save(); render(); toast('Saved for today'); return; }
   if(act==='bEdit'){ BEDIT=!BEDIT; render(); toast(BEDIT?'Edit on \u2014 drag, turn and size':'Photos locked in place'); return; }
   if(act==='bAdd'){ addBoardPhotos(); return; }
   if(act==='bRot'){ const it=boardItem(t.dataset.id); if(!it) return; it.rot=+t.value; save();
