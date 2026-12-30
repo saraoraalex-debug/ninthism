@@ -255,6 +255,9 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .setrow .xbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;
   background:rgba(255,255,255,.6);border:none;color:var(--muted);font-size:13px;z-index:2;cursor:pointer}
 .setrow.playing{outline:2px solid var(--accent);outline-offset:-2px}
+.setrow.hasimg .line{color:#fff;text-shadow:0 1px 10px rgba(40,20,25,.6)}
+.setrow.hasimg .scrim{background:linear-gradient(90deg, rgba(40,20,25,.5), rgba(40,20,25,.08))}
+.setrow.hasimg .ibtn,.setrow.hasimg .xbtn{background:rgba(255,255,255,.85)}
 .lock{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;overflow:hidden;
   background:radial-gradient(circle at 72% 4%, color-mix(in srgb, var(--accent) 26%, #fff) 0%, transparent 48%),
     radial-gradient(circle at 18% 94%, color-mix(in srgb, var(--accent-2) 42%, #fff) 0%, transparent 54%), var(--bg)}
@@ -1819,7 +1822,7 @@ function screenSet(){
   </div>
   ${playing?`<div style="margin-top:10px"><button class="chip" data-act="setStop">Stop</button></div>`:''}
   <div style="margin-top:16px">
-    ${st.items.length?st.items.map((it,i)=>`<div class="setrow ${SPEAK.cur===i&&playing?'playing':''}">
+    ${st.items.length?st.items.map((it,i)=>`<div class="setrow ${SPEAK.cur===i&&playing?'playing':''} ${it.img?'hasimg':''}">
       <div class="bg" data-setbg="${it.img||''}"></div><div class="scrim"></div>
       <div class="line">${esc(it.t||'')}</div>
       <button class="ibtn" data-act="setImg" data-i="${i}" aria-label="Picture">&#128247;</button>
