@@ -38,10 +38,12 @@
 html,body{margin:0;padding:0;color:var(--ink);font-family:var(--ui);
   background-color:var(--bg);
   background-image:
-    radial-gradient(85% 42% at 10% -6%, color-mix(in srgb, var(--g1) 55%, var(--bg)) 0%, transparent 62%),
-    radial-gradient(75% 38% at 98% 2%, color-mix(in srgb, var(--g2) 60%, var(--bg)) 0%, transparent 60%),
-    radial-gradient(95% 45% at 50% 108%, color-mix(in srgb, var(--g3) 55%, var(--bg)) 0%, transparent 64%),
-    linear-gradient(172deg, color-mix(in srgb, var(--g4) 30%, var(--bg)) 0%, color-mix(in srgb, var(--g5) 26%, var(--bg)) 100%);
+    radial-gradient(72% 34% at 6% 0%, color-mix(in srgb, var(--g1) 78%, var(--bg)) 0%, transparent 72%),
+    radial-gradient(64% 30% at 97% 6%, color-mix(in srgb, var(--g2) 82%, var(--bg)) 0%, transparent 70%),
+    radial-gradient(82% 36% at 16% 44%, color-mix(in srgb, var(--g3) 70%, var(--bg)) 0%, transparent 74%),
+    radial-gradient(72% 34% at 94% 60%, color-mix(in srgb, var(--g4) 62%, var(--bg)) 0%, transparent 72%),
+    radial-gradient(95% 42% at 44% 104%, color-mix(in srgb, var(--g5) 78%, var(--bg)) 0%, transparent 74%),
+    linear-gradient(172deg, var(--bg) 0%, color-mix(in srgb, var(--g4) 22%, var(--bg)) 100%);
   background-attachment:fixed; background-repeat:no-repeat; min-height:100vh;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{min-height:100dvh;background:transparent;
@@ -56,7 +58,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 h1{font-size:34px;letter-spacing:-.02em;line-height:1.08;font-family:var(--display);font-weight:500;font-size:34px;line-height:1.08;letter-spacing:-.015em;margin:14px 0 4px}
 h2{font-family:var(--display);font-weight:500;font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
-.card{background:color-mix(in srgb, var(--card) 86%, transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:28px;padding:22px;box-shadow:0 24px 50px -30px rgba(90,40,40,.45);border:1px solid var(--line);
+.card{background:color-mix(in srgb, var(--card) 74%, transparent);backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(14px);border-radius:28px;padding:22px;box-shadow:0 24px 50px -30px rgba(90,40,40,.45);border:1px solid var(--line);
   margin-bottom:14px;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .card.tight{padding:16px}
@@ -711,6 +713,7 @@ function screenSound(){
       <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
     </div>
     <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id)).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
+    ${s.voiceTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopVoiceNow">Stop the affirmation</button></div>':''}
   </div>
 
   <div class="card">
@@ -718,6 +721,7 @@ function screenSound(){
     <div class="tiny muted" style="margin-top:6px">Pick any audio file from your phone. It is saved here and plays with the background.</div>
     <div style="margin-top:12px"><button class="btn" data-act="addMusic">+ Add music from your phone</button></div>
     <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id)).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
+    ${s.musicTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopMusic">Stop the music</button></div>':''}
     <div class="hr"></div>
     <div class="tiny muted">Or paste a link to a direct audio file.</div>
     <div style="margin-top:8px"><input class="field" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
@@ -728,6 +732,7 @@ function screenSound(){
     <div class="caps">3 \u00b7 Real sounds</div>
     <div class="tiny muted" style="margin-top:6px">Fire, rain, sea and birds are real recordings. Brown, pink and white noise are generated.</div>
     <div class="chip-row" style="margin-top:10px">${bgs.map(([k,l])=>`<button class="chip ${s.bg===k?'on':''}" data-act="bg" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="chip-row" style="margin-top:12px"><button class="chip" data-act="stopAmb">Stop the nature sound</button></div>
   </div>
 
   <div class="card">
@@ -909,6 +914,9 @@ document.addEventListener('click',e=>{
       if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Added'); } };
     inp.click(); return; }
   if(act==='pickVoice'){ S.sound.voiceTrack=t.dataset.id; save(); if(A.playing) startSound(); render(); return; }
+  if(act==='stopAmb'){ ambStop(); if(A.back&&A.back.stop){ try{ A.back.stop(); }catch(e){} A.back=null; } render(); toast('Nature sound stopped'); return; }
+  if(act==='stopMusic'){ S.sound.musicTrack=null; stopMusic(); save(); render(); toast('Music stopped'); return; }
+  if(act==='stopVoiceNow'){ S.sound.voiceTrack=null; stopVoice(); save(); render(); toast('Affirmation stopped'); return; }
   if(act==='pickMusic'){ S.sound.musicTrack=t.dataset.id; save(); if(A.playing) startMusic(); render(); return; }
   if(act==='addAffFile'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
     inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files,'voice');
