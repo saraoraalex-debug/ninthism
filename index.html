@@ -751,7 +751,7 @@ function screenSound(){
       <button class="chip" data-act="recVoice" id="recBtn">Record your voice</button>
       <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
     </div>
-    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id,(s.voiceTrack===t.id?'Playing':'Tap to play')+' \u00b7 voice')).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
+    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id,((s.voiceTrack===t.id&&A.playing)?'Playing':'Tap to play')+' \u00b7 voice')).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
     ${s.voiceTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopVoiceNow">Stop the affirmation</button></div>':''}
   </div>
 
@@ -759,7 +759,7 @@ function screenSound(){
     <div class="caps">2 \u00b7 Your music</div>
     <div class="tiny muted" style="margin-top:6px">Pick any audio file from your phone. It is saved here and plays with the background.</div>
     <div style="margin-top:12px"><button class="btn" data-act="addMusic">+ Add music from your phone</button></div>
-    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id,(s.musicTrack===t.id?'Playing':'Tap to play')+' \u00b7 music')).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
+    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id,((s.musicTrack===t.id&&A.playing)?'Playing':'Tap to play')+' \u00b7 music')).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
     ${s.musicTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopMusic">Stop the music</button></div>':''}
     <div class="hr"></div>
     <div class="tiny muted">Or paste a link to a direct audio file.</div>
