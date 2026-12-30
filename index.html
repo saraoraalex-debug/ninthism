@@ -1047,6 +1047,30 @@ function screenGoal(){
     <textarea class="field" data-act="editNotes" style="margin-top:8px" dir="auto" autocorrect="off" spellcheck="false">${esc(g.notes||'')}</textarea></div>`;
 }
 
+let VO={el:null,id:null,url:null,end:0,tick:null,min:30};
+function voStop(silent){
+  if(VO.tick){ clearInterval(VO.tick); VO.tick=null; }
+  if(VO.el){ try{ VO.el.pause(); }catch(e){} VO.el=null; }
+  if(VO.url){ try{ URL.revokeObjectURL(VO.url); }catch(e){} VO.url=null; }
+  VO.end=0; VO.id=null;
+  if('mediaSession' in navigator){ try{ navigator.mediaSession.playbackState='none'; }catch(e){} }
+  if(!silent) render();
+}
+async function voPlay(id){
+  voStop(true);
+  if(A.playing) stopSound();
+  const blob=await getBlob(id); if(!blob){ toast('Recording not found'); return; }
+  const url=URL.createObjectURL(blob);
+  const el=new Audio(url); el.loop=true; el.setAttribute('playsinline','');
+  VO.el=el; VO.id=id; VO.url=url;
+  try{ await el.play(); }catch(e){ toast('Tap play again'); }
+  if('mediaSession' in navigator){ try{ const t=(S.audio||[]).find(x=>x.id===id);
+    navigator.mediaSession.metadata=new MediaMetadata({title:(t&&t.name)||'Your voice',artist:'Ninthism',album:'Your voice'});
+    navigator.mediaSession.playbackState='playing'; }catch(e){} }
+  if(VO.min) VO.end=Date.now()+VO.min*60000;
+  VO.tick=setInterval(()=>{ if(VO.end&&Date.now()>=VO.end){ voStop(); toast('Voice stopped'); } },1000);
+  render();
+}
 function screenSound(){
   const s=S.sound; const lib=audioLib();
   const voiceTracks=lib.filter(t=>t.kind!=='music');
@@ -1075,6 +1099,18 @@ function screenSound(){
     </div>
     <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id,((s.voiceTrack===t.id&&A.playing)?'Playing':'Tap to play')+' \u00b7 voice')).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
     ${s.voiceTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopVoiceNow">Stop the affirmation</button></div>':''}
+  </div>
+
+  <div class="card">
+    <div class="caps">Your voice, alone</div>
+    <div class="tiny muted" style="margin-top:6px">No music, no background. Just your recording, looping, until the timer stops it. Keeps playing with the screen off.</div>
+    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>`<div class="row-item"><div style="flex:1;min-width:0"><div class="tk-name">${esc(t.name)}</div><div class="tk-hint">${VO.id===t.id?'Playing alone':'Voice only'}</div></div><button class="chip" data-act="voPlay" data-id="${t.id}">${VO.id===t.id?'Restart':'Play alone'}</button></div>`).join(''):'<div class="tiny muted">Record your voice above first.</div>'}</div>
+    <div class="caps" style="margin-top:14px">Stop after</div>
+    <div class="chip-row" style="margin-top:8px">
+      ${[15,30,60].map(m=>`<button class="chip ${VO.min===m?'on':''}" data-act="voMin" data-m="${m}">${m} min</button>`).join('')}
+      <button class="chip ${VO.min===0?'on':''}" data-act="voMin" data-m="0">No timer</button>
+      ${VO.id?'<button class="chip" data-act="voStopNow">Stop now</button>':''}
+    </div>
   </div>
 
   <div class="card">
@@ -2245,6 +2281,9 @@ document.addEventListener('click',e=>{
     if(S.sound.voiceTrack===id){ S.sound.voiceTrack=null; stopVoice(); }
     delBlob(id); save(); render(); return; }
   if(act==='recVoice'){ recordVoice(); return; }
+  if(act==='voPlay'){ voPlay(t.dataset.id); return; }
+  if(act==='voMin'){ VO.min=+t.dataset.m||0; if(VO.end) VO.end=VO.min?Date.now()+VO.min*60000:0; render(); return; }
+  if(act==='voStopNow'){ voStop(); toast('Voice stopped'); return; }
   if(act==='playPlaylist'){ const g=goal(); if(PL.playing){ stopPlaylist(); render(); } else playPlaylist(g,0); return; }
   if(act==='playTrack'){ const g=goal(); const i=+t.dataset.i; if(PL.playing&&PL.current&&g.playlist[i]&&PL.current.id===g.playlist[i].id){ stopPlaylist(); render(); } else playPlaylist(g,i); return; }
   if(act==='delTrack'){ const g=goal(); const i=+t.dataset.i; const track=g.playlist[i]; if(PL.current&&track&&PL.current.id===track.id) stopPlaylist();
