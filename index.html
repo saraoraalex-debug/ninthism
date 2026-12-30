@@ -190,7 +190,7 @@ const blank=()=>({
   freezes:{month:monthKey(), left:2, used:[]},
   journals:[], vision:[],
   moon:{},
-  affs:[],sound:{bg:'rain', band:'theta', voice:.85, back:.45, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
+  affs:[],sound:{bg:'rain', band:'theta', voice:.85, back:.3, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
   audio:[],
   totalReps:0
 });
@@ -350,7 +350,7 @@ const BANDS={delta:{name:'Delta',beat:2,carrier:180},theta:{name:'Theta',beat:6,
 function binGraph(c,dest,band){
   const b=BANDS[band]||BANDS.theta, parts=[];
   const g=c.createGain();
-  const lvl=Math.min(0.22,Math.max(0.06,(S.sound.back||0.45)*0.28));
+  const lvl=Math.min(0.16,Math.max(0.05,(S.sound.back||0.3)*0.22));
   g.gain.setValueAtTime(0,c.currentTime);
   g.gain.linearRampToValueAtTime(lvl,c.currentTime+1.5);
   g.connect(dest);
@@ -368,7 +368,7 @@ function ambStart(k){
   if(!AMB.el){ AMB.el=document.createElement('audio'); AMB.el.loop=true; AMB.el.preload='auto'; AMB.el.setAttribute('playsinline',''); document.body.appendChild(AMB.el); }
   if(AMB.key!==k){ AMB.el.src=f; AMB.key=k; }
   AMB.el.volume=0; try{ AMB.el.play().catch(()=>{}); }catch(e){}
-  const target=Math.min(0.85,(S.sound.back||0.45)*1.1);
+  const target=Math.min(0.7,(S.sound.back||0.3)*0.8);
   clearInterval(AMB.fade); let v=0;
   AMB.fade=setInterval(()=>{ v=Math.min(target,v+target/12); if(AMB.el) AMB.el.volume=v; if(v>=target) clearInterval(AMB.fade); },100);
   return true;
