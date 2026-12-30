@@ -918,16 +918,16 @@ document.addEventListener('click',e=>{
     return; }
   if(act==='routine'){ const d=day(); const k=t.dataset.k, id=t.dataset.id; let tk=d.routine[k]; if(!tk||Array.isArray(tk)){ tk={}; d.routine[k]=tk; }
     tk[id]=tk[id]?0:1; t.classList.toggle('done',!!tk[id]); save(); return; }
-  if(act==='stepAdd'){ openStepSheet(t.dataset.k,null); return; }
-  if(act==='stepEdit'){ openStepSheet(t.dataset.k,t.dataset.id); return; }
+  if(act==='stepAdd'){ openStepSheet(t.dataset.k,null,'routine'); return; }
+  if(act==='stepEdit'){ openStepSheet(t.dataset.k,t.dataset.id,'routine'); return; }
   if(act==='stepSave'){ const el=$('#stepText'); const v=(el&&el.value||'').trim(); if(!v){ toast('Write the step first'); return; }
     const list=S.routine[EDIT.k]||(S.routine[EDIT.k]=[]);
     if(EDIT.id){ const st=list.find(x=>x.id===EDIT.id); if(st) st.text=v; }
     else { list.push({id:'r'+Date.now(),text:v}); }
-    save(); closeSheet(); render(); return; }
+    save(); render(); if(EDIT.from==='routine') openRoutineSheet(); else closeSheet(); return; }
   if(act==='stepUp'||act==='stepDown'){ const list=S.routine[EDIT.k]||[]; const i=list.findIndex(x=>x.id===EDIT.id); if(i<0) return;
-    const j=act==='stepUp'?i-1:i+1; if(j<0||j>=list.length) return; const tmp=list[i]; list[i]=list[j]; list[j]=tmp; save(); render(); openStepSheet(EDIT.k,EDIT.id); return; }
-  if(act==='stepDel'){ S.routine[EDIT.k]=(S.routine[EDIT.k]||[]).filter(x=>x.id!==EDIT.id); save(); closeSheet(); render(); toast('Step removed'); return; }
+    const j=act==='stepUp'?i-1:i+1; if(j<0||j>=list.length) return; const tmp=list[i]; list[i]=list[j]; list[j]=tmp; save(); render(); openStepSheet(EDIT.k,EDIT.id,EDIT.from); return; }
+  if(act==='stepDel'){ S.routine[EDIT.k]=(S.routine[EDIT.k]||[]).filter(x=>x.id!==EDIT.id); save(); render(); if(EDIT.from==='routine') openRoutineSheet(); else closeSheet(); toast('Step removed'); return; }
   if(act==='newGoal'){ openGoalSheet(); return; }
   if(act==='newAlready'){ openAlreadySheet(); return; }
   if(act==='newInstant'){ openInstantSheet(); return; }
@@ -1092,9 +1092,9 @@ function openVisionSheet(id){
     save(); closeSheet(); render();
   };
 }
-let EDIT={k:null,id:null};
-function openStepSheet(k,id){
-  EDIT={k,id};
+let EDIT={k:null,id:null,from:null};
+function openStepSheet(k,id,from){
+  EDIT={k,id,from:from||null};
   const st=id?((S.routine[k]||[]).find(x=>x.id===id)||{}):{text:''};
   openSheet(`<h2>${id?'Edit step':'New step'}</h2><p class="sub">${k==='morning'?'Morning':k==='day'?'Through the day':'Before bed'}</p>
     <div style="margin-top:12px"><textarea class="field" id="stepText" dir="auto" autocorrect="off" spellcheck="false" placeholder="What do you do?">${esc(st.text||'')}</textarea></div>
@@ -1106,8 +1106,13 @@ function openStepSheet(k,id){
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
 }
 function openRoutineSheet(){
-  openSheet(`<h2>Routine</h2><p class="sub">Tap a line on Today to tick it. Use + Step to add your own, and the pencil to rename, move or delete.</p>
-    <div style="height:14px"></div><button class="btn" data-act="closeSheet">Done</button>`);
+  openSheet(`<h2>Your routine</h2><p class="sub">Your own steps, in your own order. Ticking happens on Today.</p>
+    <div style="height:14px"></div>
+    ${routineBlock('morning','Morning')}
+    ${routineBlock('day','Through the day')}
+    ${routineBlock('night','Before bed')}
+    <div class="note" style="margin-top:6px">Why a routine: it turns an intention into something your day repeats for you.</div>
+    <div style="height:12px"></div><button class="btn" data-act="closeSheet">Done</button>`);
 }
 
 /* ---------- media ---------- */
