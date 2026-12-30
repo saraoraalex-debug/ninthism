@@ -185,7 +185,8 @@ const blank=()=>({
   freezes:{month:monthKey(), left:2, used:[]},
   journals:[], vision:[],
   moon:{},
-  sound:{bg:'rain', band:'theta', voice:.85, back:.45, mode:'supra', timer:0, binaural:false},
+  sound:{bg:'rain', band:'theta', voice:.85, back:.45, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
+  audio:[],
   totalReps:0
 });
 let S=load();
@@ -258,6 +259,7 @@ function noiseBuffer(kind){
 }
 function stopSound(){
   try{ if(A.voice){A.voice.pause();} }catch(e){}
+  stopVoice();
   try{ if(A.oscL){A.oscL.stop();} if(A.oscR){A.oscR.stop();} }catch(e){}
   try{ if(A.back){A.back.stop();} }catch(e){}
   clearTimeout(A.timer); A.playing=false; A.oscL=A.oscR=A.back=null; keepAlive(false);
@@ -281,7 +283,7 @@ function startSound(){
       o.start(); return o; };
     A.oscL=mk(carrier,-1); A.oscR=mk(carrier+beat,1);
   }
-  if(A.voiceEl && A.voiceEl.src){ try{ A.voiceEl.volume=Math.min(1,S.sound.voice); A.voiceEl.currentTime=0; A.voiceEl.play(); }catch(e){} }
+  startVoice();
   A.playing=true; keepAlive(true);
   if(S.sound.timer>0){ A.timer=setTimeout(()=>{ stopSound(); render(); toast('Timer done'); }, S.sound.timer*60000); }
 }
@@ -372,6 +374,34 @@ function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show')
 function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
 function applyTheme(){ document.documentElement.dataset.theme=S.theme; document.documentElement.dataset.mode=S.mode; }
 let view='today';
+function audioLib(){
+  S.audio=S.audio||[];
+  (S.goals||[]).forEach(g=>(g.playlist||[]).forEach(t=>{ if(t&&t.id&&!S.audio.some(x=>x.id===t.id)) S.audio.push({id:t.id,name:t.name}); }));
+  return S.audio;
+}
+async function addAudioFiles(files){
+  const added=[];
+  for(const f of files){
+    const id='a'+Date.now()+Math.random().toString(36).slice(2,7);
+    try{ await putBlob(id,f); S.audio=S.audio||[]; S.audio.push({id,name:f.name}); added.push({id,name:f.name}); }
+    catch(e){ toast('Could not save that file'); }
+  }
+  save(); return added;
+}
+function voiceEl(){
+  if(!A.voiceEl){ A.voiceEl=document.createElement('audio'); A.voiceEl.setAttribute('playsinline',''); A.voiceEl.id='voice-audio'; document.body.appendChild(A.voiceEl); }
+  return A.voiceEl;
+}
+async function startVoice(){
+  const id=S.sound.voiceTrack; if(!id){ try{ if(A.voiceEl) A.voiceEl.pause(); }catch(e){} return; }
+  const tr=(S.audio||[]).find(x=>x.id===id);
+  const url=(tr&&tr.url)?tr.url:await blobURL(id); if(!url) return;
+  const a=voiceEl(); a.src=url; a.loop=!!S.sound.voiceLoop; a.volume=Math.min(1,S.sound.voice);
+  try{ await a.play(); }catch(e){ toast('That link did not play - it is probably a page, not a file'); }
+  if('mediaSession' in navigator){ try{ const t=(S.audio||[]).find(x=>x.id===id); navigator.mediaSession.metadata=new MediaMetadata({title:(t&&t.name)||'Your affirmation',artist:'Ninthism',album:'Voice'}); }catch(e){} }
+}
+function stopVoice(){ try{ if(A.voiceEl){ A.voiceEl.pause(); } }catch(e){} }
+
 function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- screens ---------- */
@@ -518,7 +548,7 @@ function screenGoal(){
 }
 
 function screenSound(){
-  const s=S.sound;
+  const s=S.sound; const lib=audioLib();
   const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['night','Night'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
   const bands=[['delta','Delta 1–4'],['theta','Theta 4–8'],['alpha','Alpha 8–13'],['beta','Beta 13–30']];
   return `<h1>Sound</h1><p class="sub">One library, two levels, your voice on top.</p>
@@ -542,6 +572,24 @@ function screenSound(){
       <button class="chip ${s.mode==='sub'?'on':''}" data-act="mode" data-k="sub">Subliminal</button>
     </div>
     <div class="note" style="margin-top:10px">${s.mode==='sub'?'Your voice sits low under the background.':'Your voice sits clearly above the background.'}</div>
+  </div>
+
+  <div class="card">
+    <div class="caps">Your affirmations</div>
+    <div class="tiny muted" style="margin-top:6px">Record with the phone mic, or add files. The one you pick plays under the background at the voice level, and the same files are there for any goal's playlist.</div>
+    <div class="list" style="margin-top:10px">
+      ${lib.length?lib.map(t=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="pickVoice" data-id="${t.id}">${s.voiceTrack===t.id?'● ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">×</button></div>`).join(''):'<div class="tiny muted">Nothing yet. Add one and it plays under the rain.</div>'}
+    </div>
+    <div style="margin-top:12px"><input class="inp" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a direct audio link (.mp3, .m4a, .wav, .ogg)"></div>
+    <div class="chip-row" style="margin-top:8px">
+      <button class="chip" data-act="addLink">Add link</button>
+    </div>
+    <div class="tiny muted" style="margin-top:8px">Only a direct audio file plays here. A page link, YouTube or Spotify will not play inside the app: YouTube and Spotify open in their own app, and any other page link opens in the browser.</div>
+    <div class="chip-row" style="margin-top:12px">
+      <button class="chip" data-act="addVoice">Add files</button>
+      <button class="chip" data-act="recVoice" id="recBtn">Record</button>
+      <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
+    </div>
   </div>
 
   <div class="card">
@@ -679,6 +727,22 @@ document.addEventListener('click',e=>{
   if(act==='addImage'){ pickImage(); return; }
   if(act==='delImage'){ const g=goal(); g.images.splice(+t.dataset.i,1); save(); render(); return; }
   if(act==='addAudio'){ pickAudio(); return; }
+  if(act==='addLink'){ const el=$('#linkIn'); const v=(el&&el.value||'').trim(); if(!v) return;
+    if(/(youtube\.com|youtu\.be|spotify\.com|open\.spotify\.com|music\.apple\.com)/i.test(v)){ window.open(v,'_blank'); toast('That one opens in its own app'); return; }
+    if(!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(v)){ window.open(v,'_blank'); toast('Not a direct audio file - opening the page'); return; }
+    let name=v.split('/').pop().split('?')[0]||'Linked track';
+    const id='u'+Date.now(); S.audio=S.audio||[]; S.audio.push({id,name,url:v}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Linked'); return; }
+  if(act==='addVoice'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
+    inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files);
+      if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Added'); } };
+    inp.click(); return; }
+  if(act==='pickVoice'){ S.sound.voiceTrack=t.dataset.id; save(); if(A.playing) startSound(); render(); return; }
+  if(act==='voiceLoop'){ S.sound.voiceLoop=!S.sound.voiceLoop; if(A.voiceEl) A.voiceEl.loop=S.sound.voiceLoop; save(); render(); return; }
+  if(act==='delAudio'){ const id=t.dataset.id; S.audio=(S.audio||[]).filter(x=>x.id!==id);
+    (S.goals||[]).forEach(g=>{ if(g.playlist) g.playlist=g.playlist.filter(x=>x.id!==id); });
+    if(S.sound.voiceTrack===id){ S.sound.voiceTrack=null; stopVoice(); }
+    delBlob(id); save(); render(); return; }
+  if(act==='recVoice'){ recordVoice(); return; }
   if(act==='playPlaylist'){ const g=goal(); if(PL.playing){ stopPlaylist(); render(); } else playPlaylist(g,0); return; }
   if(act==='playTrack'){ const g=goal(); const i=+t.dataset.i; if(PL.playing&&PL.current&&g.playlist[i]&&PL.current.id===g.playlist[i].id){ stopPlaylist(); render(); } else playPlaylist(g,i); return; }
   if(act==='delTrack'){ const g=goal(); const i=+t.dataset.i; const track=g.playlist[i]; if(PL.current&&track&&PL.current.id===track.id) stopPlaylist();
@@ -784,7 +848,28 @@ function pickVisionImage(v){
     const r=new FileReader(); r.onload=()=>{ v.images=v.images||[]; v.images.push(r.result); save(); render(); }; r.readAsDataURL(f); };
   inp.click();
 }
-let voiceEl=null;
+let recChunks=null, recStream=null;
+async function recordVoice(){
+  const btn=document.getElementById('recBtn');
+  if(recStream){ try{ recStream.getTracks().forEach(t=>t.stop()); }catch(e){} recStream=null; return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recStream=stream; recChunks=[];
+    const mr=new MediaRecorder(stream);
+    mr.ondataavailable=e=>{ if(e.data.size) recChunks.push(e.data); };
+    mr.onstop=async()=>{
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      recStream=null;
+      const blob=new Blob(recChunks,{type:mr.mimeType||'audio/webm'});
+      const id='a'+Date.now()+Math.random().toString(36).slice(2,7);
+      try{ await putBlob(id,blob); S.audio=S.audio||[]; S.audio.push({id,name:'Recording '+(S.audio.length+1)}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Recorded'); }
+      catch(e){ toast('Could not save the recording'); }
+    };
+    mr.start();
+    if(btn){ btn.classList.add('on'); btn.textContent='Stop'; }
+    setTimeout(()=>{ if(recStream){ try{ mr.stop(); }catch(e){} } },60000);
+  }catch(e){ toast('No microphone access'); }
+}
 function pickAudio(){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
   inp.onchange=async()=>{
