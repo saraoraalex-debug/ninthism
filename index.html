@@ -249,47 +249,158 @@ function moonInfo(date=new Date()){
 const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 
 /* ---------- audio ---------- */
-const A={ctx:null,noise:null,gain:null,oscL:null,oscR:null,binGain:null,voice:null,timer:null,playing:false,back:null};
+const A={ctx:null,gain:null,oscL:null,oscR:null,binGain:null,voice:null,timer:null,playing:false,back:null,buf:{},sched:null};
 function ctx(){ if(!A.ctx){ const C=window.AudioContext||window.webkitAudioContext; A.ctx=new C(); } if(A.ctx.state==='suspended') A.ctx.resume(); return A.ctx; }
-function noiseBuffer(kind){
-  const c=ctx(), len=c.sampleRate*4, buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+
+/* ---------- generated sound library ----------
+   Each bed is built from noise, then loudness-matched so switching between
+   sounds never jumps in volume, and cross-faded at the loop point so it does
+   not pulse or click every few seconds. */
+const NB={target:0.22};
+function noiseBuffer(kind,c){
+  c=c||ctx();
+  if(c===A.ctx&&A.buf[kind]) return A.buf[kind];
+  const sr=c.sampleRate, len=Math.round(sr*8), buf=c.createBuffer(1,len,sr), d=buf.getChannelData(0);
   let last=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
   for(let i=0;i<len;i++){
     const w=Math.random()*2-1;
-    if(kind==='brown'){ last=(last+0.02*w)/1.02; d[i]=last*3.2; }
-    else if(kind==='pink'){ b0=0.99886*b0+w*0.0555179;b1=0.99332*b1+w*0.0750759;b2=0.96900*b2+w*0.1538520;
-      b3=0.86650*b3+w*0.3104856;b4=0.55000*b4+w*0.5329522;b5=-0.7616*b5-w*0.0168980;
-      d[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926; }
-    else { d[i]=w*0.5; }
+    if(kind==='brown'){ last=(last+0.02*w)/1.02; d[i]=last; }
+    else if(kind==='pink'){ b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+      b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+      d[i]=b0+b1+b2+b3+b4+b5+b6+w*0.5362; b6=w*0.115926; }
+    else { d[i]=w; }
   }
+  if(kind==='brown'){ let dc=0; for(let i=0;i<len;i++) dc+=d[i]; dc/=len; for(let i=0;i<len;i++) d[i]-=dc; }
+  if(kind==='drops'){
+    for(let i=0;i<len;i++) d[i]*=0.10;
+    const ev=Math.round(len/sr*110);
+    for(let k=0;k<ev;k++){
+      const at=Math.floor(Math.random()*(len-1)), dur=Math.max(8,Math.round(sr*(0.003+Math.random()*0.012))), amp=0.35+Math.random()*0.65;
+      for(let j=0;j<dur&&at+j<len;j++){ d[at+j]+=(Math.random()*2-1)*amp*Math.exp(-j/(dur*0.35)); }
+    }
+  }
+  const xf=Math.round(sr*0.3);
+  for(let i=0;i<xf;i++){ const t=i/xf; d[i]=d[i]*t+d[len-xf+i]*(1-t); }
+  let s=0; for(let i=0;i<len;i++) s+=d[i]*d[i];
+  const k=NB.target/(Math.sqrt(s/len)||1);
+  for(let i=0;i<len;i++){ const v=d[i]*k; d[i]=v>0.95?0.95:v<-0.95?-0.95:v; }
+  if(c===A.ctx) A.buf[kind]=buf;
   return buf;
+}
+function crackBuffer(c){
+  c=c||ctx();
+  if(c===A.ctx&&A.buf.crack) return A.buf.crack;
+  const sr=c.sampleRate, len=Math.round(sr*0.09), buf=c.createBuffer(1,len,sr), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.exp(-i/(sr*0.010)); }
+  if(c===A.ctx) A.buf.crack=buf;
+  return buf;
+}
+function backGraph(c,kind,dest,dur){
+  const parts=[];
+  const out=c.createGain(); out.gain.value=1; out.connect(dest);
+  const noise=k=>{ const s=c.createBufferSource(); s.buffer=noiseBuffer(k,c); s.loop=true; return s; };
+  const bq=(type,f,q)=>{ const x=c.createBiquadFilter(); x.type=type; x.frequency.value=f; if(q!=null) x.Q.value=q; return x; };
+  const gain=v=>{ const x=c.createGain(); x.gain.value=v; return x; };
+  const lfo=f=>{ const o=c.createOscillator(); o.type='sine'; o.frequency.value=f; o.start(); parts.push({n:o}); return o; };
+  const mod=(o,amp,param,base)=>{ const g=c.createGain(); g.gain.value=amp; o.connect(g).connect(param); if(base!=null) param.value=base; };
+  const start=n=>{ n.start(); parts.push({n}); return n; };
+  if(kind==='rain'){
+    const bed=start(noise('pink')), bg=gain(0.80);
+    bed.connect(bq('highpass',420)).connect(bq('lowpass',9000)).connect(bg).connect(out);
+    const drops=start(noise('drops')), dg=gain(0.60);
+    drops.connect(bq('bandpass',3000,0.6)).connect(dg).connect(out);
+    mod(lfo(0.06),0.06,bg.gain,0.80);
+  } else if(kind==='sea'){
+    const bed=start(noise('brown')), lp=bq('lowpass',900), bg=gain(0.55);
+    bed.connect(lp).connect(bg).connect(out);
+    const wash=start(noise('pink')), wg=gain(0.07);
+    wash.connect(bq('highpass',700)).connect(wg).connect(out);
+    const L=lfo(0.085);
+    mod(L,0.40,bg.gain,0.55);
+    mod(L,650,lp.frequency,900);
+    mod(L,0.06,wg.gain,0.07);
+  } else if(kind==='fire'){
+    const roar=start(noise('brown')), rg=gain(0.55);
+    roar.connect(bq('lowpass',620)).connect(rg).connect(out);
+    const hiss=start(noise('pink')), hg=gain(0.10);
+    hiss.connect(bq('highpass',1800)).connect(hg).connect(out);
+    const cb=crackBuffer(c);
+    const crackle=(fromT,toT)=>{
+      let t=fromT;
+      while(t<toT){
+        const s=c.createBufferSource(); s.buffer=cb;
+        const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200+Math.random()*3600; f.Q.value=1.2+Math.random()*2.4;
+        const g=c.createGain(); g.gain.value=0.10+Math.random()*Math.random()*0.55;
+        s.connect(f).connect(g).connect(out); s.start(t); s.stop(t+0.12);
+        t+=0.03+Math.random()*0.15;
+      }
+    };
+    crackle(c.currentTime+0.05, c.currentTime+(dur||20));
+    if(c===A.ctx){ const again=()=>{ if(!A.playing) return; crackle(c.currentTime+0.1, c.currentTime+20); A.sched=setTimeout(again,15000); }; A.sched=setTimeout(again,15000); }
+  } else if(kind==='night'){
+    const bed=start(noise('brown')), bg=gain(0.50);
+    bed.connect(bq('lowpass',300)).connect(bg).connect(out);
+    const air=start(noise('pink')), ag=gain(0.05);
+    air.connect(bq('highpass',2600)).connect(ag).connect(out);
+    mod(lfo(0.03),0.06,bg.gain,0.50);
+  } else {
+    start(noise(kind==='white'?'white':kind==='brown'?'brown':'pink')).connect(out);
+  }
+  return {out, stop(){ clearTimeout(A.sched); A.sched=null; parts.forEach(p=>{ try{ p.n.stop(); }catch(e){} }); parts.length=0; }};
+}
+const BANDS={delta:{name:'Delta',beat:2,carrier:180},theta:{name:'Theta',beat:6,carrier:180},alpha:{name:'Alpha',beat:10,carrier:180},beta:{name:'Beta',beat:18,carrier:180}};
+function binGraph(c,dest,band){
+  const b=BANDS[band]||BANDS.theta, parts=[];
+  const g=c.createGain();
+  const lvl=Math.min(0.22,Math.max(0.06,(S.sound.back||0.45)*0.28));
+  g.gain.setValueAtTime(0,c.currentTime);
+  g.gain.linearRampToValueAtTime(lvl,c.currentTime+1.5);
+  g.connect(dest);
+  const mk=(freq,pan)=>{ const o=c.createOscillator(); o.type='sine'; o.frequency.value=freq;
+    const p=c.createStereoPanner?c.createStereoPanner():null;
+    if(p){ p.pan.value=pan; o.connect(p).connect(g); } else o.connect(g);
+    o.start(); parts.push({n:o}); return o; };
+  const L=mk(b.carrier,-1), R=mk(b.carrier+b.beat,1);
+  return {L,R,beat:b.beat,carrier:b.carrier,stop(){ parts.forEach(p=>{ try{ p.n.stop(); }catch(e){} }); }};
+}
+const AMB={el:null,fade:null,key:null};
+function ambFile(k){ return k==='rain'?'sound-rain.wav':k==='sea'?'sound-sea.wav':k==='fire'?'sound-fire.wav':k==='birds'?'sound-birds.wav':null; }
+function ambStart(k){
+  const f=ambFile(k); if(!f) return false;
+  if(!AMB.el){ AMB.el=document.createElement('audio'); AMB.el.loop=true; AMB.el.preload='auto'; AMB.el.setAttribute('playsinline',''); document.body.appendChild(AMB.el); }
+  if(AMB.key!==k){ AMB.el.src=f; AMB.key=k; }
+  AMB.el.volume=0; try{ AMB.el.play().catch(()=>{}); }catch(e){}
+  const target=Math.min(0.85,(S.sound.back||0.45)*1.1);
+  clearInterval(AMB.fade); let v=0;
+  AMB.fade=setInterval(()=>{ v=Math.min(target,v+target/12); if(AMB.el) AMB.el.volume=v; if(v>=target) clearInterval(AMB.fade); },100);
+  return true;
+}
+function ambStop(){
+  if(!AMB.el) return; const el=AMB.el, v0=el.volume||0; clearInterval(AMB.fade); let n=0;
+  AMB.fade=setInterval(()=>{ n++; el.volume=Math.max(0,v0*(1-n/8)); if(n>=8){ clearInterval(AMB.fade); try{ el.pause(); }catch(e){} } },60);
 }
 function stopSound(){
   try{ if(A.voice){A.voice.pause();} }catch(e){}
   stopVoice();
   try{ if(A.oscL){A.oscL.stop();} if(A.oscR){A.oscR.stop();} }catch(e){}
-  try{ if(A.back){A.back.stop();} }catch(e){}
-  clearTimeout(A.timer); A.playing=false; A.oscL=A.oscR=A.back=null; keepAlive(false);
+  ambStop();
+  const g=A.back, m=A.master;
+  clearTimeout(A.timer); clearTimeout(A.sched); A.sched=null;
+  if(m&&A.ctx){ try{ const t=A.ctx.currentTime; m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(m.gain.value,t); m.gain.linearRampToValueAtTime(0,t+0.35); }catch(e){} }
+  if(g&&g.stop){ setTimeout(()=>{ try{ g.stop(); }catch(e){} }, 400); }
+  A.playing=false; A.oscL=A.oscR=A.back=null; A.master=null; keepAlive(false);
 }
 function startSound(){
   const c=ctx(); stopSound();
-  const back=c.createGain(); back.gain.value=S.sound.back; back.connect(c.destination);
-  const src=c.createBufferSource();
-  const kind = S.sound.bg==='brown'||S.sound.bg==='sea'||S.sound.bg==='night' ? 'brown' : S.sound.bg==='white' ? 'white' : 'pink';
-  src.buffer=noiseBuffer(kind); src.loop=true;
-  const filt=c.createBiquadFilter(); filt.type='lowpass';
-  filt.frequency.value = S.sound.bg==='sea'?520 : S.sound.bg==='rain'?2400 : S.sound.bg==='fire'?1200 : S.sound.bg==='night'?380 : 6000;
-  src.connect(filt).connect(back); src.start(); A.back=src;
-  if(S.sound.bg==='sea'){ const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=.09; lg.gain.value=.22;
-    lfo.connect(lg).connect(back.gain); lfo.start(); }
-  if(S.sound.binaural){
-    const carrier=200, beat={delta:2,theta:6,alpha:10,beta:18}[S.sound.band]||6;
-    const bg=c.createGain(); bg.gain.value=S.sound.back; bg.connect(c.destination);
-    const mk=(freq,pan)=>{ const o=c.createOscillator(); o.type='sine'; o.frequency.value=freq;
-      const p=c.createStereoPanner?c.createStereoPanner():null; if(p){p.pan.value=pan;o.connect(p).connect(bg);} else o.connect(bg);
-      o.start(); return o; };
-    A.oscL=mk(carrier,-1); A.oscR=mk(carrier+beat,1);
-  }
+  const master=c.createGain(); master.connect(c.destination);
+  const t0=c.currentTime; master.gain.setValueAtTime(0,t0); master.gain.linearRampToValueAtTime(1,t0+1.2);
+  A.master=master;
+  const lim=c.createDynamicsCompressor();
+  lim.threshold.value=-6; lim.knee.value=6; lim.ratio.value=8; lim.attack.value=0.004; lim.release.value=0.25;
+  lim.connect(master);
+  const back=c.createGain(); back.gain.value=S.sound.back; back.connect(lim);
+  if(ambFile(S.sound.bg)){ ambStart(S.sound.bg); } else { A.back=backGraph(c,S.sound.bg,back); }
+  if(S.sound.binaural){ const b=binGraph(c,lim,S.sound.band); A.oscL=b.L; A.oscR=b.R; }
   startVoice();
   A.playing=true; keepAlive(true);
   if(S.sound.timer>0){ A.timer=setTimeout(()=>{ stopSound(); render(); toast('Timer done'); }, S.sound.timer*60000); }
@@ -468,7 +579,7 @@ function screenToday(){
 
   <div class="card tight" data-act="sound" style="cursor:pointer">
     <div class="row"><div><div class="caps">Sound</div><h2>${A.playing?'Playing':S.sound.bg==='rain'?'Rain':S.sound.bg}</h2>
-      <div class="tiny muted">${S.sound.binaural?S.sound.band+' binaural':'Background'} · ${S.sound.mode==='sub'?'Subliminal':'Supraliminal'}</div></div>
+      <div class="tiny muted">${S.sound.binaural?(BANDS[S.sound.band]||BANDS.theta).name+' binaural · '+(BANDS[S.sound.band]||BANDS.theta).beat+' Hz beat':'Background'} · ${S.sound.mode==='sub'?'Subliminal':'Supraliminal'}</div></div>
       <div class="icon-btn">${A.playing?'❚❚':'▶'}</div></div>
   </div>`;
 }
@@ -556,8 +667,8 @@ function screenGoal(){
 
 function screenSound(){
   const s=S.sound; const lib=audioLib();
-  const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['night','Night'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
-  const bands=[['delta','Delta 1–4'],['theta','Theta 4–8'],['alpha','Alpha 8–13'],['beta','Beta 13–30']];
+  const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['birds','Birds'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
+  const bands=['delta','theta','alpha','beta'].map(k=>[k,BANDS[k].name+' · '+BANDS[k].beat+' Hz']);
   return `<h1>Sound</h1><p class="sub">One library, two levels, your voice on top.</p>
   <div class="card">
     <div class="caps">Background</div>
