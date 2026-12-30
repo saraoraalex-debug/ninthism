@@ -781,10 +781,17 @@ function screenSound(){
     <div class="note" style="margin-top:10px">${s.mode==='sub'?'Your voice sits low under the background.':'Your voice sits clearly above the background.'}</div>
     <div class="hr"></div>
     <div class="caps">Sleep timer</div>
-    <div class="tiny muted" style="margin-top:6px">Everything fades out and stops on its own.</div>
+    <div class="tiny muted" style="margin-top:6px">Set it to any number of minutes. Everything fades out and stops on its own.</div>
     <div class="chip-row" style="margin-top:10px">
-      ${[[0,'Off'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="sleep" data-k="${v}">${l}</button>`).join('')}
+      ${[[0,'Off'],[15,'15'],[30,'30'],[45,'45'],[60,'60']].map(([v,l])=>`<button class="chip ${s.timer===v?'on':''}" data-act="sleep" data-k="${v}">${l}</button>`).join('')}
     </div>
+    <div class="row" style="margin-top:12px;gap:8px">
+      <button class="chip" data-act="sleepMinus" aria-label="Less">−</button>
+      <input class="field" id="sleepMin" type="number" inputmode="numeric" min="1" max="600" step="1" value="${s.timer||30}" style="flex:1;text-align:center;padding:12px">
+      <button class="chip" data-act="sleepPlus" aria-label="More">+</button>
+      <button class="chip" data-act="sleepStart">Start</button>
+    </div>
+    <div class="tiny muted" style="margin-top:6px">Minutes</div>
     ${A.timerEnd?`<div class="row" style="margin-top:12px"><div class="caps" id="sleepLeft"></div><button class="chip" data-act="cancelSleep">Cancel</button></div>`:''}
     <div style="margin-top:16px"><button class="btn" data-act="play">${A.playing?'Stop':'Play'}</button></div>
     <div class="note" style="margin-top:10px">Binaural beats: keep the level comfortable, below 85 dB, and check with your doctor first if you have a history of seizures.</div>
@@ -912,6 +919,8 @@ document.addEventListener('click',e=>{
   if(act==='band'){ S.sound.band=t.dataset.k; save(); if(A.playing) startSound(); render(); return; }
   if(act==='mode'){ S.sound.mode=t.dataset.k; S.sound.voice=t.dataset.k==='sub'?0.18:0.85; save(); if(A.playing) startSound(); render(); return; }
   if(act==='sleep'){ S.sound.timer=+t.dataset.k; save(); if(A.playing) startSleepTimer(S.sound.timer); else render(); return; }
+  if(act==='sleepMinus'||act==='sleepPlus'){ const el=$('#sleepMin'); if(!el) return; let v=parseInt(el.value||'0',10); if(!v||v<1) v=S.sound.timer||30; v=Math.max(1,Math.min(600,v+(act==='sleepPlus'?5:-5))); el.value=v; S.sound.timer=v; save(); return; }
+  if(act==='sleepStart'){ const el=$('#sleepMin'); const v=Math.max(1,Math.min(600,parseInt((el&&el.value)||'0',10)||0)); if(!v){ toast('Type the minutes first'); return; } S.sound.timer=v; save(); startSleepTimer(v); return; }
   if(act==='cancelSleep'){ cancelSleepTimer(); return; }
   if(act==='timer'){ S.sound.timer=+t.dataset.k; save(); render(); return; }
   if(act==='play'){ if(A.playing){ stopSound(); } else { startSound(); } render(); return; }
