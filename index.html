@@ -2167,7 +2167,7 @@ function render(){
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:screenProof,steady:screenSteady,surrender:screenSurrender,wants:screenWants};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''})};/*SAFEMAP*/
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -2707,12 +2707,12 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>nav(b.dataset
 
 /* ---------- boot ---------- */
 if(!['peach','sky','roseblue','burgundy','lilac'].includes(S.theme)) S.theme='peach';
-window.__boot=['start view='+view];
-try{migrateBoard();window.__boot.push('migrated')}catch(e){window.__boot.push('MIGRATE_ERR '+e.message)}
-try{applyTheme();window.__boot.push('theme')}catch(e){window.__boot.push('THEME_ERR '+e.message)}
-try{render();window.__boot.push('rendered:'+document.getElementById('view').innerHTML.length)}catch(e){window.__boot.push('RENDER_ERR '+e.message+' | '+String(e.stack||'').split('\n')[1])}
-try{updateSleepLeft()}catch(e){window.__boot.push('SLEEP_ERR '+e.message)}
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+migrateBoard();
+applyTheme();
+try{render();}catch(e){}
+setTimeout(function(){try{render();}catch(e){}},0);
+window.addEventListener('load',function(){try{render();}catch(e){}});
+updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 <script>(function NEWCODE(){
   function proofOfGoal(g){
@@ -3039,6 +3039,6 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
    return out;
  };
 })();</script>
-<script>/*BOOTRENDER*/(function(){function kick(){try{if(typeof render==='function'&&document.getElementById('view')&&!document.getElementById('view').innerHTML.trim()){render();}}catch(e){}}if(document.readyState!=='complete'){window.addEventListener('load',function(){setTimeout(kick,300);});}else{setTimeout(kick,300);}setTimeout(kick,1200);setTimeout(kick,2500);})();</script>
+
 </body>
 </html>
