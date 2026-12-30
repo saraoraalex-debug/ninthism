@@ -203,7 +203,7 @@ const blank=()=>({
   freezes:{month:monthKey(), left:2, used:[]},
   journals:[], vision:[],
   moon:{},
-  affs:[],sound:{bg:'rain', band:'theta', voice:.85, back:.3, mode:'supra', timer:0, binaural:false, voiceTrack:null, voiceLoop:true},
+  affs:[],sound:{bg:'rain', band:'theta', voice:.85, music:.35, back:.3, mode:'supra', timer:0, binaural:false, voiceTrack:null, musicTrack:null, voiceLoop:true},
   audio:[],
   totalReps:0
 });
@@ -392,7 +392,7 @@ function ambStop(){
 }
 function stopSound(){
   try{ if(A.voice){A.voice.pause();} }catch(e){}
-  stopVoice();
+  stopVoice(); stopMusic();
   try{ if(A.oscL){A.oscL.stop();} if(A.oscR){A.oscR.stop();} }catch(e){}
   ambStop();
   const g=A.back, m=A.master;
@@ -412,7 +412,7 @@ function startSound(){
   const back=c.createGain(); back.gain.value=S.sound.back; back.connect(lim);
   if(ambFile(S.sound.bg)){ ambStart(S.sound.bg); } else { A.back=backGraph(c,S.sound.bg,back); }
   if(S.sound.binaural){ const b=binGraph(c,lim,S.sound.band); A.oscL=b.L; A.oscR=b.R; }
-  startVoice();
+  startVoice(); startMusic();
   A.playing=true; keepAlive(true);
   if(S.sound.timer>0){ A.timer=setTimeout(()=>{ stopSound(); render(); toast('Timer done'); }, S.sound.timer*60000); }
 }
@@ -530,6 +530,18 @@ async function startVoice(){
   if('mediaSession' in navigator){ try{ const t=(S.audio||[]).find(x=>x.id===id); navigator.mediaSession.metadata=new MediaMetadata({title:(t&&t.name)||'Your affirmation',artist:'Ninthism',album:'Voice'}); }catch(e){} }
 }
 function stopVoice(){ try{ if(A.voiceEl){ A.voiceEl.pause(); } }catch(e){} }
+function musicEl(){
+  if(!A.musicEl){ A.musicEl=document.createElement('audio'); A.musicEl.setAttribute('playsinline',''); A.musicEl.loop=true; A.musicEl.id='music-audio'; document.body.appendChild(A.musicEl); }
+  return A.musicEl;
+}
+async function startMusic(){
+  const id=S.sound.musicTrack; if(!id){ try{ if(A.musicEl) A.musicEl.pause(); }catch(e){} return; }
+  const tr=(S.audio||[]).find(x=>x.id===id);
+  const url=(tr&&tr.url)?tr.url:await blobURL(id); if(!url) return;
+  const a=musicEl(); a.src=url; a.loop=true; a.volume=Math.min(1,S.sound.music);
+  try{ await a.play(); }catch(e){}
+}
+function stopMusic(){ try{ if(A.musicEl){ A.musicEl.pause(); } }catch(e){} }
 
 function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
@@ -683,8 +695,8 @@ function screenSound(){
   const affs=S.affs||[];
   const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['birds','Birds'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
   const bands=['delta','theta','alpha','beta'].map(k=>[k,BANDS[k].name+' \u00b7 '+BANDS[k].beat+' Hz']);
-  const row=t=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="pickVoice" data-id="${t.id}">${s.voiceTrack===t.id?'\u25cf ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">\u00d7</button></div>`;
-  return `<h1>Sound</h1><p class="sub">Four things, all here.</p>
+  const row=(t,act,picked)=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="${act}" data-id="${t.id}">${picked?'\u25cf ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">\u00d7</button></div>`;
+  return `<h1>Sound</h1><p class="sub">Everything at once, each at its own level.</p>
 
   <div class="card">
     <div class="caps">1 \u00b7 Your affirmations</div>
@@ -694,17 +706,18 @@ function screenSound(){
     ${affs.length?`<div class="list" style="margin-top:10px">${affs.map((a,i)=>`<div class="row-item"><div class="said" dir="auto" style="flex:1">${esc(a)}</div><button class="x" data-act="delAff" data-i="${i}">\u00d7</button></div>`).join('')}</div>`:''}
     <div class="hr"></div>
     <div class="chip-row">
+      <button class="chip" data-act="addAffFile">Add from your phone</button>
       <button class="chip" data-act="recVoice" id="recBtn">Record your voice</button>
       <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
     </div>
-    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(row).join(''):'<div class="tiny muted">No recordings yet.</div>'}</div>
+    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id)).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
   </div>
 
   <div class="card">
     <div class="caps">2 \u00b7 Your music</div>
     <div class="tiny muted" style="margin-top:6px">Pick any audio file from your phone. It is saved here and plays with the background.</div>
     <div style="margin-top:12px"><button class="btn" data-act="addMusic">+ Add music from your phone</button></div>
-    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(row).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
+    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id)).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
     <div class="hr"></div>
     <div class="tiny muted">Or paste a link to a direct audio file.</div>
     <div style="margin-top:8px"><input class="field" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
@@ -727,6 +740,8 @@ function screenSound(){
   <div class="card">
     <div class="caps">Voice \u00b7 ${Math.round(s.voice*100)}%</div>
     <input class="slider" type="range" min="0" max="1" step="0.01" value="${s.voice}" data-act="voice">
+    <div class="caps" style="margin-top:12px">Music \u00b7 ${Math.round((s.music||0)*100)}%</div>
+    <input class="slider" type="range" min="0" max="1" step="0.01" value="${s.music||0}" data-act="music">
     <div class="caps" style="margin-top:12px">Background \u00b7 ${Math.round(s.back*100)}%</div>
     <input class="slider" type="range" min="0" max="1" step="0.01" value="${s.back}" data-act="back">
     <div class="hr"></div>
@@ -880,7 +895,7 @@ document.addEventListener('click',e=>{
   if(act==='addAudio'){ pickAudio(); return; }
   if(act==='addMusic'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
     inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files,'music');
-      if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Music added'); } };
+      if(added.length){ S.sound.musicTrack=added[0].id; save(); if(A.playing) startMusic(); render(); toast('Music added'); } };
     inp.click(); return; }
   if(act==='addAff'){ const el=$('#affIn'); const v=(el&&el.value||'').trim(); if(!v) return;
     S.affs=S.affs||[]; S.affs.push(v); save(); render(); toast('Added'); return; }
@@ -894,8 +909,15 @@ document.addEventListener('click',e=>{
       if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Added'); } };
     inp.click(); return; }
   if(act==='pickVoice'){ S.sound.voiceTrack=t.dataset.id; save(); if(A.playing) startSound(); render(); return; }
+  if(act==='pickMusic'){ S.sound.musicTrack=t.dataset.id; save(); if(A.playing) startMusic(); render(); return; }
+  if(act==='addAffFile'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
+    inp.onchange=async()=>{ const files=[...inp.files]; if(!files.length) return; const added=await addAudioFiles(files,'voice');
+      if(added.length){ S.sound.voiceTrack=added[0].id; save(); if(A.playing) startSound(); render(); toast('Affirmation added'); } };
+    inp.click(); return; }
   if(act==='voiceLoop'){ S.sound.voiceLoop=!S.sound.voiceLoop; if(A.voiceEl) A.voiceEl.loop=S.sound.voiceLoop; save(); render(); return; }
   if(act==='delAudio'){ const id=t.dataset.id; S.audio=(S.audio||[]).filter(x=>x.id!==id);
+    if(S.sound.voiceTrack===id) S.sound.voiceTrack=null;
+    if(S.sound.musicTrack===id) S.sound.musicTrack=null;
     (S.goals||[]).forEach(g=>{ if(g.playlist) g.playlist=g.playlist.filter(x=>x.id!==id); });
     if(S.sound.voiceTrack===id){ S.sound.voiceTrack=null; stopVoice(); }
     delBlob(id); save(); render(); return; }
@@ -914,7 +936,10 @@ document.addEventListener('input',e=>{
   if(act==='editAff'&&g){ g.affirmation=t.value; save(); }
   if(act==='editNotes'&&g){ g.notes=t.value; save(); }
   if(act==='voice'){ S.sound.voice=+t.value; if(A.voiceEl) A.voiceEl.volume=Math.min(1,S.sound.voice); save(); }
-  if(act==='back'){ S.sound.back=+t.value; if(A.back){ try{A.back.disconnect();}catch(e){} } save(); }
+  if(act==='music'){ S.sound.music=+t.value; if(A.musicEl) A.musicEl.volume=Math.min(1,S.sound.music); save(); }
+  if(act==='back'){ S.sound.back=+t.value; save();
+    if(ambFile(S.sound.bg)){ if(AMB.el&&!AMB.el.paused) AMB.el.volume=Math.min(0.7,S.sound.back*0.8); }
+    else if(A.playing) startSound(); }
   if(act==='moonNew'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].intention=t.value; save(); }
   if(act==='moonRelease'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].release=t.value; save(); }
 });
