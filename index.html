@@ -106,6 +106,17 @@ nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-in
   border-radius:26px;padding:10px 6px;background:color-mix(in srgb, var(--card) 82%, transparent);box-shadow:0 20px 40px -26px rgba(80,30,40,.5);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line)}
 
+.track{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;margin-top:8px;
+  background:color-mix(in srgb, var(--card) 88%, transparent);border:1px solid var(--line);transition:.2s}
+.track.on{border-color:var(--accent-2);background:color-mix(in srgb, var(--accent-3) 45%, var(--card))}
+.tk-play{width:38px;height:38px;border-radius:50%;border:none;flex:0 0 auto;cursor:pointer;
+  background:color-mix(in srgb, var(--accent-3) 80%, var(--card));color:var(--accent);display:grid;place-items:center;font-size:13px}
+.track.on .tk-play{background:var(--accent);color:#fff}
+.tk-main{flex:1;min-width:0}
+.tk-name{font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-hint{font-size:11px;letter-spacing:.06em;color:var(--muted);margin-top:3px}
+.tk-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);
+  font-size:12px;line-height:1;flex:0 0 auto;cursor:pointer}
 nav.tabs button.fab{flex:0 0 auto;width:52px;height:52px;margin:-18px 2px 0;border-radius:50%;border:none;cursor:pointer;
   background:linear-gradient(160deg, var(--accent-2), var(--accent));color:#fff;font-size:26px;line-height:1;
   box-shadow:0 14px 26px -12px rgba(120,40,60,.7);display:grid;place-items:center;transition:transform .18s ease}
@@ -698,10 +709,10 @@ function screenGoal(){
       <div class="tiny muted">${(g.playlist&&g.playlist.length)?g.playlist.length+' track'+(g.playlist.length===1?'':'s')+' · plays one after another':'Your own audio, in order'}</div></div>
       <button class="btn small ghost" data-act="addAudio">Add audio</button></div>
     ${(g.playlist&&g.playlist.length)?`<div class="list" style="margin-top:12px">${g.playlist.map((t,i)=>`
-      <div class="item ${PL.current&&PL.current.id===t.id?'done':''}" data-act="playTrack" data-i="${i}">
-        <div class="dot">${PL.current&&PL.current.id===t.id?'❚❚':'▶'}</div>
-        <div class="label">${esc(t.name)}</div>
-        <button class="btn small ghost" data-act="delTrack" data-i="${i}" style="margin-left:auto">×</button>
+      <div class="track ${PL.current&&PL.current.id===t.id?'on':''}">
+        <button class="tk-play" data-act="playTrack" data-i="${i}" aria-label="Play">${PL.current&&PL.current.id===t.id?'❚❚':'▶'}</button>
+        <div class="tk-main"><div class="tk-name" title="${esc(t.name)}">${esc(t.name)}</div><div class="tk-hint">${PL.current&&PL.current.id===t.id?'Playing':'Tap to play'} · in this playlist</div></div>
+        <button class="tk-x" data-act="delTrack" data-i="${i}" aria-label="Remove">✕</button>
       </div>`).join('')}</div>
       <div style="margin-top:12px"><button class="btn" data-act="playPlaylist">${PL.playing?'Stop':'Play playlist'}</button></div>`
       :`<div class="note" style="margin-top:10px">Add recordings to this goal and they play in order, one after another, with the screen locked.</div>`}
@@ -721,7 +732,11 @@ function screenSound(){
   const affs=S.affs||[];
   const bgs=[['rain','Rain'],['sea','Sea'],['fire','Fire'],['birds','Birds'],['brown','Brown noise'],['pink','Pink noise'],['white','White noise']];
   const bands=['delta','theta','alpha','beta'].map(k=>[k,BANDS[k].name+' \u00b7 '+BANDS[k].beat+' Hz']);
-  const row=(t,act,picked)=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="${act}" data-id="${t.id}">${picked?'\u25cf ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">\u00d7</button></div>`;
+  const row=(t,act,picked,hint)=>`<div class="track ${picked?'on':''}">
+    <button class="tk-play" data-act="${act}" data-id="${t.id}" aria-label="Play">${picked?'\u275a\u275a':'\u25b6'}</button>
+    <div class="tk-main"><div class="tk-name" title="${esc(t.name)}">${esc(t.name)}</div><div class="tk-hint">${hint}</div></div>
+    <button class="tk-x" data-act="delAudio" data-id="${t.id}" aria-label="Remove">\u2715</button>
+  </div>`;
   return `<h1>Sound</h1><p class="sub">Everything at once, each at its own level.</p>
 
   <div class="card">
@@ -736,7 +751,7 @@ function screenSound(){
       <button class="chip" data-act="recVoice" id="recBtn">Record your voice</button>
       <button class="chip ${s.voiceLoop?'on':''}" data-act="voiceLoop">Loop</button>
     </div>
-    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id)).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
+    <div class="list" style="margin-top:10px">${voiceTracks.length?voiceTracks.map(t=>row(t,'pickVoice',s.voiceTrack===t.id,(s.voiceTrack===t.id?'Playing':'Tap to play')+' \u00b7 voice')).join(''):'<div class="tiny muted">No affirmations yet.</div>'}</div>
     ${s.voiceTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopVoiceNow">Stop the affirmation</button></div>':''}
   </div>
 
@@ -744,7 +759,7 @@ function screenSound(){
     <div class="caps">2 \u00b7 Your music</div>
     <div class="tiny muted" style="margin-top:6px">Pick any audio file from your phone. It is saved here and plays with the background.</div>
     <div style="margin-top:12px"><button class="btn" data-act="addMusic">+ Add music from your phone</button></div>
-    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id)).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
+    <div class="list" style="margin-top:12px">${musicTracks.length?musicTracks.map(t=>row(t,'pickMusic',s.musicTrack===t.id,(s.musicTrack===t.id?'Playing':'Tap to play')+' \u00b7 music')).join(''):'<div class="tiny muted">No music yet.</div>'}</div>
     ${s.musicTrack?'<div class="chip-row" style="margin-top:10px"><button class="chip" data-act="stopMusic">Stop the music</button></div>':''}
     <div class="hr"></div>
     <div class="tiny muted">Or paste a link to a direct audio file.</div>
