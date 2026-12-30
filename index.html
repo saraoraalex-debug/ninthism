@@ -136,8 +136,8 @@ nav.tabs button.on svg{stroke-width:1.9}
 .stat{background:var(--bg-2);border-radius:18px;padding:14px}
 .stat .v{font-family:var(--display);font-size:26px}
 .stat .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
-.cal .d{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:11px;color:var(--muted);background:var(--bg-2)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.cal .d{height:30px;border-radius:9px;display:grid;place-items:center;font-size:10.5px;color:var(--muted);background:var(--bg-2)}
 .cal .d.on{background:var(--accent);color:#fff}
 .cal .d.frz{background:var(--accent-3);color:var(--accent)}
 .cal .h{background:none;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
@@ -812,6 +812,22 @@ function stopMusic(){ try{ if(A.musicEl){ A.musicEl.pause(); } }catch(e){} }
 function nav(v){ if(view==='goal'&&v!=='goal') stopPlaylist(); if(v!=='board') BVI=false; if(v!=='planner') PC=null; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 /* ---------- screens ---------- */
+function practiceCard(){
+  const k=todayKey();
+  const m55=+((methData('m55').counts||{})[k])||0;
+  const gd=gratDone(); const jw=(jtext(k)||'').trim().length>0; const st=streak();
+  const done=(m55>0?1:0)+(gd>0?1:0)+(jw?1:0);
+  const row=(label,state,act,key,ok)=>`<div class="row" data-act="${act}" data-k="${key}" data-id="${key}" style="cursor:pointer;padding:13px 0;border-top:1px solid rgba(120,90,70,.10)">
+    <div><div style="font-size:14.5px">${label}</div><div class="tiny muted">${state}</div></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="tiny" style="color:var(--accent)">${ok?'\u2713':''}</div><div class="icon-btn">\u203a</div></div></div>`;
+  return `<div class="card">
+    <div class="caps">Today's practice</div>
+    <h2 style="font-size:18px;margin-bottom:2px">${done} of 3 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
+    ${row('55 \u00d7 5', m55?m55+' of 55 repeats today':'Not started yet','methOpen','m55',m55>0)}
+    ${row('Gratitude', gd+' of 3 written','nav','gratitude',gd>0)}
+    ${row('Journal', jw?'Written today':'Not written yet','nav','journal',jw)}
+  </div>`;
+}
 function screenToday(){
   const g=goal(); const d=day(); const st=streak(); const m=moonInfo();
   const steps=[['three',3],['six',6],['nine',9]];
@@ -822,11 +838,13 @@ function screenToday(){
   <div class="card hero-card">
     <div class="caps">Today's goal</div>
     <h2>${g?esc(g.title):'Name the thing you want'}</h2>
-    <div class="tiny" style="opacity:.85;margin-top:6px">${g&&g.affirmation?esc(g.affirmation):'Add an affirmation and it lives here.'}</div>
+    ${g&&g.affirmation?`<button data-act="tap" style="display:block;width:100%;text-align:left;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:11px 13px;margin-top:10px;color:inherit;font:inherit;cursor:pointer;backdrop-filter:blur(4px)"><span class="tiny" style="opacity:.95">${esc(g.affirmation)}</span><span class="tiny" style="opacity:.65;display:block;margin-top:3px">Tap to repeat</span></button>`:`<div class="tiny" style="opacity:.85;margin-top:6px">Add an affirmation and it lives here.</div>`}
     <div style="display:flex;gap:8px;margin-top:16px">
       <button class="btn" style="background:rgba(255,255,255,.16);backdrop-filter:blur(4px)" data-act="${g?'openGoal':'newGoal'}">${g?'Open goal':'Create a goal'}</button>
     </div>
   </div>
+
+  ${practiceCard()}
 
   ${challengeTodayCard()}
 
@@ -1100,7 +1118,7 @@ function screenProgress(){
     <div><div class="caps">Challenges</div><h2 style="font-size:18px">${chals().length?chals().filter(c=>!chalFinished(c)).length+' running · '+chals().filter(c=>chalFinished(c)).length+' finished':'None yet'}</h2></div>
     <div class="icon-btn">›</div></div></div>
   <div class="card"><div class="row"><div class="caps">${now.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</div>
-    <button class="btn small ghost" data-act="freeze">Use a freeze</button></div>
+    ${st>0?'<button class="btn small ghost" data-act="freeze">Use a freeze</button>':''}</div>
     <div class="cal">${cells.join('')}</div>
     <div class="note" style="margin-top:12px">Two freezes a month, refilled on the first. A freeze keeps the streak alive on a day you miss.</div></div>`;
 }
