@@ -587,7 +587,7 @@ function screenSound(){
     <div class="list" style="margin-top:10px">
       ${lib.length?lib.map(t=>`<div class="row-item"><button class="said" style="background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="pickVoice" data-id="${t.id}">${s.voiceTrack===t.id?'● ':''}${esc(t.name)}</button><button class="x" data-act="delAudio" data-id="${t.id}">×</button></div>`).join(''):'<div class="tiny muted">Nothing yet. Add one and it plays under the rain.</div>'}
     </div>
-    <div style="margin-top:12px"><input class="inp" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
+    <div style="margin-top:12px"><input class="field" id="linkIn" type="url" dir="auto" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Direct audio link"></div>
     <div class="chip-row" style="margin-top:8px">
       <button class="chip" data-act="addLink">Add link</button>
     </div>
