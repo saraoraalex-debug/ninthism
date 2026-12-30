@@ -248,9 +248,13 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .wheel .wcentre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;
   border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.82);box-shadow:0 10px 26px -16px rgba(90,40,40,.55);
   display:grid;place-items:center;padding:9px;font-family:'Great Vibes',cursive;font-size:17px;line-height:1.02;color:var(--ink);text-align:center;cursor:pointer}
-.wheel .wslot{position:absolute;transform:translate(-50%,-50%);width:66px;border:none;background:none;padding:2px;
-  font-family:'Cormorant Garamond',serif;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;line-height:1.22;color:var(--ink);text-align:center;cursor:pointer}
-.wheel .wslot.empty{width:28px;height:28px;border:1px dashed rgba(120,90,70,.32);border-radius:50%;color:var(--accent);font-size:14px;display:grid;place-items:center}
+.wheel .wslot{position:absolute;transform:translate(-50%,-50%);width:72px;border:none;background:none;padding:0;
+  display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.wheel .wimg{width:36px;height:36px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.8);
+  border:1px solid rgba(120,90,70,.16);box-shadow:0 4px 10px -6px rgba(90,40,40,.5);display:grid;place-items:center;color:var(--accent);font-size:13px}
+.wheel .wimg img{width:100%;height:100%;object-fit:cover;display:block}
+.wheel .wcap{font-family:'Cormorant Garamond',serif;font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;line-height:1.16;color:var(--ink);text-align:center;max-width:72px}
+.wheel .wslot.empty{width:30px;height:30px;border:1px dashed rgba(120,90,70,.32);border-radius:50%;color:var(--accent);font-size:14px;display:grid;place-items:center}
 .pimg{position:absolute;border-radius:10px;overflow:hidden;touch-action:none;z-index:2;background:#efe9e1;
   box-shadow:0 10px 22px -12px rgba(90,40,40,.55), 0 0 0 1px rgba(255,255,255,.6)}
 .pimg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
@@ -1602,16 +1606,27 @@ function screenMethod(){
   ${body}
   ${aff}`;
 }
+function wslotData(i){
+  S.focus=S.focus||{centre:'',slots:[]}; if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
+  const v=S.focus.slots[i];
+  if(v&&typeof v==='object') return {t:v.t||'',img:v.img||''};
+  return {t:(typeof v==='string'?v:''),img:''};
+}
+const WURL={};
+async function wURL(key){ if(!key) return null; if(WURL[key]) return WURL[key]; const b=await getBlob(key); if(!b) return null; WURL[key]=URL.createObjectURL(b); return WURL[key]; }
+function paintWheel(){ document.querySelectorAll('img[data-wimg]').forEach(async el=>{
+  const i=+el.dataset.wimg; const o=wslotData(i); if(!o.img) return; const u=await wURL(o.img); if(u&&el.src!==u) el.src=u; }); }
 function wheelBlock(){
   S.focus=S.focus||{centre:'',slots:[]};
   if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
   const cells=Array.from({length:12},(_,i)=>{
-    const t=S.focus.slots[i]||'';
+    const o=wslotData(i);
     const a=(-90+i*30)*Math.PI/180, R=42;
     const x=50+R*Math.cos(a), y=50+R*Math.sin(a);
-    return `<button class="wslot${t?'':' empty'}" data-act="wSlot" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${t?esc(t):'+'}</button>`;
+    const has=(o.t&&o.t.trim())||o.img;
+    return `<button class="wslot${has?'':' empty'}" data-act="wSlot" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${has?`<span class="wimg">${o.img?`<img data-wimg="${i}" alt="">`:'+'}</span><span class="wcap">${esc(o.t||'')}</span>`:'+'}</button>`;
   }).join('');
-  const filled=S.focus.slots.filter(x=>x&&x.trim()).length;
+  const filled=Array.from({length:12},(_,i)=>wslotData(i)).filter(o=>(o.t&&o.t.trim())||o.img).length;
   return `<div class="card" style="padding:14px 10px">
     <div class="wheel">
       <svg class="wring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29.5" fill="none" stroke="currentColor" stroke-width=".4" stroke-dasharray="1.1 2.6" opacity=".5"/></svg>
@@ -1625,13 +1640,20 @@ let WED={k:'centre',i:0};
 function openWheelEdit(k,i){
   S.focus=S.focus||{centre:'',slots:[]}; if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
   WED={k,i};
-  const cur=k==='centre'?(S.focus.centre||''):(S.focus.slots[i]||'');
-  openSheet(`<h2>${k==='centre'?'Your affirmation':'Statement '+(i+1)}</h2>
-    <p class="sub">${k==='centre'?'The line in the middle of the wheel.':'One you can believe. Twelve of them go around the middle.'}</p>
-    <textarea class="field" id="wText" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write it here">${esc(cur)}</textarea>
+  const o=wslotData(i);
+  const cur=k==='centre'?(S.focus.centre||''):(o.t||'');
+  const photoRow=k==='centre'?'':`<div class="caps">Picture for this one</div>
+    <div class="row" style="margin-top:8px"><div class="wimg" style="width:44px;height:44px">${o.img?`<img id="wPickThumb" alt="">`:'+'}</div>
+    <button class="chip" data-act="wPhoto">${o.img?'Change photo':'Add photo'}</button></div>`;
+  openSheet(`<h2>${k==='centre'?'Your affirmation':'Segment '+(i+1)}</h2>
+    <p class="sub">${k==='centre'?'The line in the middle of the wheel.':'A picture and the line that goes with it.'}</p>
+    ${photoRow}
+    <div class="caps" style="margin-top:14px">${k==='centre'?'Affirmation':'The line under it'}</div>
+    <textarea class="field" id="wText" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write it here" style="margin-top:8px">${esc(cur)}</textarea>
     <div style="margin-top:12px"><button class="btn" data-act="wSave">Save</button></div>
-    ${cur?`<div style="margin-top:8px"><button class="btn ghost" data-act="wClear">Clear</button></div>`:''}
+    ${(cur||o.img)?`<div style="margin-top:8px"><button class="btn ghost" data-act="wClear">Clear</button></div>`:''}
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+  if(o.img) wURL(o.img).then(u=>{ const im=document.querySelector('#wPickThumb'); if(im&&u) im.src=u; });
 }
 function methodsCard(){
   return `<div class="card tight" data-act="nav" data-k="methods" style="cursor:pointer">
@@ -1682,6 +1704,7 @@ function render(){
   const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
+  paintWheel();
   if(view==='board') initBoardView();
   if(view==='planner') initPlanner();
   save();
@@ -1848,10 +1871,17 @@ document.addEventListener('click',e=>{
   if(act==='wSlot'){ openWheelEdit('slot',+t.dataset.i); return; }
   if(act==='wSave'){ const el=document.querySelector('#wText'); const v=el?el.value.trim():'';
     S.focus=S.focus||{centre:'',slots:[]}; if(!Array.isArray(S.focus.slots)) S.focus.slots=[];
-    if(WED.k==='centre') S.focus.centre=v; else S.focus.slots[WED.i]=v;
+    if(WED.k==='centre') S.focus.centre=v; else { const o=wslotData(WED.i); S.focus.slots[WED.i]={t:v,img:o.img}; }
     save(); closeSheet(); render(); return; }
+  if(act==='wPhoto'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+    inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+      const key='foc:'+Date.now()+Math.random().toString(36).slice(2,6);
+      try{ await putBlob(key,f); }catch(err){ toast('Could not save that photo'); return; }
+      const o=wslotData(WED.i); S.focus.slots[WED.i]={t:o.t,img:key};
+      save(); render(); openWheelEdit('slot',WED.i); toast('Photo added'); };
+    inp.click(); return; }
   if(act==='wClear'){ S.focus=S.focus||{centre:'',slots:[]};
-    if(WED.k==='centre') S.focus.centre=''; else if(Array.isArray(S.focus.slots)) S.focus.slots[WED.i]='';
+    if(WED.k==='centre') S.focus.centre=''; else if(Array.isArray(S.focus.slots)) S.focus.slots[WED.i]={t:'',img:''};
     save(); closeSheet(); render(); return; }
   if(act==='pMove'){ PMOVE=!PMOVE; render(); toast(PMOVE?'Move: drag the paper around':'Draw mode'); return; }
   if(act==='pZoomIn'){ planZoom(1.25); return; }
