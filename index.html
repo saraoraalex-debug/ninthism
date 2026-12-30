@@ -164,10 +164,10 @@ body.wide .wrap{max-width:1180px;padding-left:22px;padding-right:22px}
 .bimg{position:absolute;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;
   box-shadow:0 18px 38px -20px rgba(90,40,40,.6);background:var(--bg-2)}
 .bimg img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.bimg .brot{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.88);
-  color:var(--accent);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:grab;touch-action:none}
-.bimg .bres{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.88);
-  color:var(--accent);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:nwse-resize;touch-action:none}
+.bimg .brot{position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);
+  color:var(--accent);display:grid;place-items:center;font-size:18px;box-shadow:0 3px 10px rgba(0,0,0,.28),0 0 0 1px rgba(120,90,70,.14);cursor:grab;touch-action:none}
+.bimg .bres{position:absolute;right:5px;bottom:5px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);
+  color:var(--accent);display:grid;place-items:center;font-size:18px;box-shadow:0 3px 10px rgba(0,0,0,.28),0 0 0 1px rgba(120,90,70,.14);cursor:nwse-resize;touch-action:none}
 .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .imgs img,.imgs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--bg-2);display:grid;place-items:center;color:var(--muted);font-size:22px;cursor:pointer}
 .slider{width:100%;accent-color:var(--accent);height:26px}
@@ -307,10 +307,10 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .pimg{position:absolute;border-radius:10px;overflow:hidden;touch-action:none;z-index:2;background:#efe9e1;
   box-shadow:0 10px 22px -12px rgba(90,40,40,.55), 0 0 0 1px rgba(255,255,255,.6)}
 .pimg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
-.pimg .brot{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);
-  color:var(--accent);display:grid;place-items:center;font-size:11px;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.pimg .bres{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);
-  color:var(--accent);display:grid;place-items:center;font-size:11px;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pimg .brot{position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.95);
+  color:var(--accent);display:grid;place-items:center;font-size:17px;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.26),0 0 0 1px rgba(120,90,70,.14)}
+.pimg .bres{position:absolute;right:4px;bottom:4px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.95);
+  color:var(--accent);display:grid;place-items:center;font-size:17px;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.26),0 0 0 1px rgba(120,90,70,.14)}
 .board-wrap{background-image:radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent) 0%, transparent 40%)}
 </style>
 </head>
@@ -1329,6 +1329,12 @@ function openBoardNote(id){
     <div style="width:100%;height:190px;overflow:hidden;border-radius:16px;background:var(--bg-2);margin-bottom:12px;display:grid;place-items:center">
       <img id="bNoteImg" data-bid="${id}" style="max-width:100%;max-height:190px;transform:rotate(${it.rot||0}deg)">
     </div>
+    <div class="chip-row" style="margin-bottom:12px">
+      <button class="chip" data-act="bRotBy" data-id="${id}" data-k="-15">\u21ba Tilt left</button>
+      <button class="chip" data-act="bRotBy" data-id="${id}" data-k="15">Tilt right \u21bb</button>
+      <button class="chip" data-act="bBig" data-id="${id}" data-k="1">Bigger</button>
+      <button class="chip" data-act="bBig" data-id="${id}" data-k="-1">Smaller</button>
+    </div>
     <div class="row" style="gap:10px;margin-bottom:4px"><span class="tiny muted">Tilt</span>
       <input type="range" min="-180" max="180" step="1" value="${Math.round(it.rot||0)}" id="bRot" data-act="bRot" data-id="${id}" style="flex:1">
       <span class="tiny muted" id="bRotVal">${Math.round(it.rot||0)}°</span></div>
@@ -1393,7 +1399,20 @@ document.addEventListener('pointercancel',e=>{ PT.delete(e.pointerId); if(PT.siz
 
 /* ---------- planner ---------- */
 const PURL={};
-let PC=null, PDRAW=null, PB=null, UNDO=[];
+let PC=null, PDRAW=null, PB=null, UNDO=[], PP={id:null};
+function planItem(id){ const P=planner(); return ((P.pages[P.cur]||{}).items||[]).find(x=>x.id===id); }
+function openPlanPhoto(id){ const it=planItem(id); if(!it) return; PP={id};
+  openSheet(`<h2>Photo</h2><p class="sub">Turn it, size it, or take it off the page.</p>
+    <div class="chip-row">
+      <button class="chip" data-act="pRotBy" data-k="-15">\u21ba Tilt left</button>
+      <button class="chip" data-act="pRotBy" data-k="15">Tilt right \u21bb</button>
+      <button class="chip" data-act="pBig" data-k="1">Bigger</button>
+      <button class="chip" data-act="pBig" data-k="-1">Smaller</button>
+    </div>
+    <div style="height:16px"></div>
+    <button class="btn ghost" data-act="pDelPhoto">Remove photo</button>
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Close</button>`);
+}
 let PEN={color:'#5b3a30',w:3,erase:false};
 /* ---------- journal ---------- */
 let JDAY=null;
@@ -1582,12 +1601,13 @@ document.addEventListener('pointerdown',e=>{
     try{ img.setPointerCapture(e.pointerId); }catch(err){}
     return;
   }
-  PB={mode:e.target.closest('[data-presize]')?'resize':'move',it,el:img,r:page.getBoundingClientRect(),sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w};
+  PB={mode:e.target.closest('[data-presize]')?'resize':'move',it,el:img,r:page.getBoundingClientRect(),sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w,moved:false};
   try{ img.setPointerCapture(e.pointerId); }catch(err){}
 });
 document.addEventListener('pointermove',e=>{
   if(!PB) return;
   const dx=e.clientX-PB.sx, dy=e.clientY-PB.sy;
+  if(Math.abs(dx)>5||Math.abs(dy)>5) PB.moved=true;
   if(PB.mode==='rotate'){
     const ang=Math.atan2(e.clientY-PB.cy,e.clientX-PB.cx)*180/Math.PI;
     PB.it.rot=Math.round(PB.r0+(ang-PB.a0)); PB.el.style.transform='rotate('+PB.it.rot+'deg)'; return;
@@ -1601,7 +1621,7 @@ document.addEventListener('pointermove',e=>{
     PB.el.style.width=PB.it.w+'%';
   }
 });
-document.addEventListener('pointerup',()=>{ if(PB){ PB=null; save(); } });
+document.addEventListener('pointerup',()=>{ if(PB){ const b=PB; PB=null; if(!b.moved&&b.mode==='move'){ openPlanPhoto(b.it.id); return; } if(b.moved) save(); } });
 document.addEventListener('pointercancel',()=>{ PDRAW=null; if(PB){ PB=null; save(); } });
 
 /* ---------- methods ---------- */
@@ -2063,6 +2083,14 @@ document.addEventListener('click',e=>{
     const el=document.querySelector('.bimg[data-bimg="'+it.id+'"]'); if(el) el.style.transform='rotate('+it.rot+'deg)';
     const v=document.querySelector('#bRotVal'); if(v) v.textContent=Math.round(it.rot)+'°';
     const im=document.querySelector('#bNoteImg'); if(im) im.style.transform='rotate('+it.rot+'deg)'; return; }
+  if(act==='bRotBy'){ const it=boardItem(t.dataset.id); if(!it) return; it.rot=Math.round((it.rot||0)+(+t.dataset.k)); save();
+    const el=document.querySelector('.bimg[data-bimg="'+it.id+'"]'); if(el) el.style.transform='rotate('+it.rot+'deg)';
+    const im=document.querySelector('#bNoteImg'); if(im) im.style.transform='rotate('+it.rot+'deg)';
+    const sl=document.querySelector('#bRot'); if(sl) sl.value=Math.max(-180,Math.min(180,it.rot));
+    const v=document.querySelector('#bRotVal'); if(v) v.textContent=Math.round(it.rot)+'\u00b0'; return; }
+  if(act==='bBig'){ const it=boardItem(t.dataset.id); if(!it) return;
+    it.w=Math.max(80,Math.min(4000,Math.round((it.w||200)*((+t.dataset.k)>0?1.18:0.85)))); save();
+    const el=document.querySelector('.bimg[data-bimg="'+it.id+'"]'); if(el) el.style.width=it.w+'px'; return; }
   if(act==='bCrop'){ const it=boardItem(t.dataset.id); if(it){ const ta=$('#bNote'); if(ta) it.note=ta.value; save(); } cropOpen(t.dataset.id); return; }
   if(act==='bNoteBack'){ openBoardNote(t.dataset.id); return; }
   if(act==='cropAspect'){ CR.aspect=+t.dataset.k; document.querySelectorAll('#cropAsp .chip').forEach(b=>b.classList.toggle('on',+b.dataset.k===CR.aspect)); cropPaint(); return; }
@@ -2146,6 +2174,13 @@ document.addEventListener('click',e=>{
     save(); closeSheet(); render(); return; }
   if(act==='pPrev'){ flipPage(-1); return; }
   if(act==='pNext'){ flipPage(1); return; }
+  if(act==='pRotBy'){ const it=planItem(PP.id); if(!it) return; it.rot=Math.round((it.rot||0)+(+t.dataset.k)); save();
+    const el=document.querySelector('.pimg[data-pimg="'+it.id+'"]'); if(el) el.style.transform='rotate('+it.rot+'deg)'; return; }
+  if(act==='pBig'){ const it=planItem(PP.id); if(!it) return;
+    it.w=Math.max(10,Math.min(100,Math.round((it.w||44)*((+t.dataset.k)>0?1.18:0.85)))); save();
+    const el=document.querySelector('.pimg[data-pimg="'+it.id+'"]'); if(el) el.style.width=it.w+'%'; return; }
+  if(act==='pDelPhoto'){ const P=planner(); const pg=P.pages[P.cur]; if(!pg) return;
+    pg.items=(pg.items||[]).filter(x=>x.id!==PP.id); save(); closeSheet(); render(); toast('Photo removed'); return; }
   if(act==='pAdd'){ openPageSheet(); return; }
   if(act==='pDel'){ const P=planner(); if(P.pages.length<2){ toast('Keep one page'); return; }
     if(!confirm('Delete this page? Everything on it goes with it.')) return;
