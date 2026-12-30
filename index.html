@@ -1454,12 +1454,6 @@ function screenPlanner(){
       <img data-pbid="${it.id}" alt=""><div class="brot" data-protate="${it.id}">\u21bb</div><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
     
   </div></div></div></div>
-  <div class="row" style="margin-top:10px;gap:8px">
-    <button class="chip ${PMOVE?'on':''}" data-act="pMove">Move</button>
-    <button class="chip" data-act="pZoomOut" aria-label="Zoom out">−</button>
-    <button class="chip" data-act="pZoomIn" aria-label="Zoom in">+</button>
-    <button class="chip" data-act="pFit">See all</button>
-    <div class="tiny muted" id="pZoom" style="margin-left:auto"></div>
   </div>
   <div class="row" style="margin-top:10px">
     <button class="chip" data-act="pPrev">‹ Back</button>
@@ -1494,7 +1488,7 @@ function applyPlanView(){ const el=document.querySelector('#pZoomWrap'); if(!el)
   el.style.transform='translate('+PV.tx+'px,'+PV.ty+'px) scale('+PV.s+')';
   const z=document.querySelector('#pZoom'); if(z) z.textContent=Math.round(PV.s*100)+'%'; }
 function planFit(force){ const wrap=document.querySelector('.plan-wrap'); if(!wrap) return;
-  const r=wrap.getBoundingClientRect(); if(!r.width) return; if(PVI&&!force) return;
+  const r=wrap.getBoundingClientRect(); if(!r.width) return;
   PV.s=Math.max(0.2,Math.min(1.6,Math.max(r.width/PW,r.height/PH)));
   PV.tx=(r.width-PW*PV.s)/2; PV.ty=(r.height-PH*PV.s)/2;
   PVI=true; applyPlanView(); }
@@ -1545,7 +1539,6 @@ function pAddPhotos(){
 }
 document.addEventListener('pointerdown',e=>{
   const cv=e.target.closest('#pCanvas'); if(!cv||!PC) return;
-  if(PMOVE){ PPAN={x:e.clientX,y:e.clientY}; try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; }
   const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
   pushUndo();
@@ -1556,7 +1549,6 @@ document.addEventListener('pointerdown',e=>{
   PC.ctx.beginPath(); PC.ctx.moveTo(x*r.width,y*r.height);
 });
 document.addEventListener('pointermove',e=>{
-  if(PPAN){ PV.tx+=e.clientX-PPAN.x; PV.ty+=e.clientY-PPAN.y; PPAN={x:e.clientX,y:e.clientY}; applyPlanView(); return; }
   if(!PDRAW||!PC) return;
   const r=PC.cv.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
@@ -2152,10 +2144,6 @@ document.addEventListener('click',e=>{
   if(act==='wClear'){ S.focus=S.focus||{centre:'',slots:[]};
     if(WED.k==='centre') S.focus.centre=''; else if(Array.isArray(S.focus.slots)) S.focus.slots[WED.i]={t:'',img:''};
     save(); closeSheet(); render(); return; }
-  if(act==='pMove'){ PMOVE=!PMOVE; render(); toast(PMOVE?'Move: drag the paper around':'Draw mode'); return; }
-  if(act==='pZoomIn'){ planZoom(1.25); return; }
-  if(act==='pZoomOut'){ planZoom(0.8); return; }
-  if(act==='pFit'){ planFit(true); return; }
   if(act==='pPrev'){ flipPage(-1); return; }
   if(act==='pNext'){ flipPage(1); return; }
   if(act==='pAdd'){ openPageSheet(); return; }
