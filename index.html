@@ -2924,5 +2924,19 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
   }
   window.openGoals=openGoals; window.screenWants=screenWants; window.openWantSheet=openWantSheet; window.wantToGoal=wantToGoal;
 })();</script>
+<script>/*WANTSROW2*/(function(){
+ window.screenWants=function(){
+   const list=(S.wants||[]);
+   const rows=list.map((w,i)=>'<div style="padding:16px 0;'+(i?'border-top:1px solid rgba(140,60,40,.12)':'')+'">'
+     +'<div class="said" style="font-size:18px">'+esc(w.text)+'</div>'
+     +'<div style="display:flex;gap:8px;align-items:center;margin-top:12px">'
+     +'<button class="btn small ghost" data-act="wantGoal" data-id="'+w.id+'">Make it a goal</button>'
+     +'<button class="btn small ghost" data-act="wantDel" data-id="'+w.id+'">Remove</button></div></div>').join('');
+   return '<h1>What I want</h1><p class="sub">Everything you want. No dates, no order, no rules.</p>'
+     +'<div class="card">'+(rows?'<div>'+rows+'</div>':'<div class="note">Write the first thing you want. Nobody sees this but you.</div>')
+     +'<div style="margin-top:16px"><button class="btn" data-act="wantNew">Write something you want</button></div></div>'
+     +'<div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>';
+ };
+})();</script>
 </body>
 </html>
