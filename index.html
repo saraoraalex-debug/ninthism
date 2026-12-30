@@ -591,7 +591,7 @@ function screenSound(){
     <div class="chip-row" style="margin-top:8px">
       <button class="chip" data-act="addLink">Add link</button>
     </div>
-    <div class="tiny muted" style="margin-top:8px">Paste a direct audio link: .mp3, .m4a, .wav or .ogg. Only a direct audio file plays here. A page link, YouTube or Spotify will not play inside the app: YouTube and Spotify open in their own app, and any other page link opens in the browser.</div>
+    <div class="tiny muted" style="margin-top:8px">Direct audio files only: .mp3, .m4a, .wav or .ogg.</div>
     <div class="chip-row" style="margin-top:12px">
       <button class="chip" data-act="addVoice">Add files</button>
       <button class="chip" data-act="recVoice" id="recBtn">Record</button>
@@ -743,8 +743,7 @@ document.addEventListener('click',e=>{
   if(act==='delImage'){ const g=goal(); g.images.splice(+t.dataset.i,1); save(); render(); return; }
   if(act==='addAudio'){ pickAudio(); return; }
   if(act==='addLink'){ const el=$('#linkIn'); const v=(el&&el.value||'').trim(); if(!v) return;
-    if(/(youtube\.com|youtu\.be|spotify\.com|open\.spotify\.com|music\.apple\.com)/i.test(v)){ window.open(v,'_blank'); toast('That one opens in its own app'); return; }
-    if(!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(v)){ window.open(v,'_blank'); toast('Not a direct audio file - opening the page'); return; }
+    if(!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(v)){ toast('That is not a direct audio file. Use a link that ends in .mp3, .m4a, .wav or .ogg.'); return; }
     let name=v.split('/').pop().split('?')[0]||'Linked track';
     const id='u'+Date.now(); S.audio=S.audio||[]; S.audio.push({id,name,url:v}); S.sound.voiceTrack=id; save(); if(A.playing) startSound(); render(); toast('Linked'); return; }
   if(act==='addVoice'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*'; inp.multiple=true;
