@@ -841,7 +841,7 @@ function practiceCard(){
   const row=(label,state,act,key,ok,sid)=>`<div class="row" data-act="${act}" data-k="${key}" data-id="${key}" style="cursor:pointer;padding:13px 0;border-top:1px solid rgba(120,90,70,.10)">
     <div><div style="font-size:14.5px">${label}</div><div class="tiny muted" ${sid?'id="'+sid+'"':''}>${state}</div></div>
     <div style="display:flex;align-items:center;gap:10px"><div class="tiny" style="color:var(--accent)">${ok?'\u2713':''}</div><div class="icon-btn">\u203a</div></div></div>`;
-  return `<div class="card">
+  return `<div class="card" id="pracCard">
     <div class="caps">Today's practice</div>
     <h2 id="pracHead" style="font-size:18px;margin-bottom:2px">${done} of 4 done${st>0?' \u00b7 '+st+'-day streak':''}</h2>
     ${row('55 \u00d7 5', m55?m55+' of 55 repeats today':'Not started yet','methOpen','m55',m55>0,'prac55')}
@@ -982,6 +982,10 @@ function screenGoal(){
   <div class="card"><div class="caps">Affirmation</div>
     <textarea class="field" data-act="editAff" style="margin-top:8px;min-height:88px" dir="auto" autocorrect="off" spellcheck="false">${esc(g.affirmation||'')}</textarea></div>
 
+  <div class="card"><div class="circle-wrap"><button class="circle" data-act="tap"><div style="text-align:center">
+    <div class="num" id="bigCount">${day().reps||0}</div><div class="lbl">Tap to repeat</div></div></button>
+    <div class="tiny muted" id="goalToday" style="margin-top:10px">${day().reps||0} of 55 today</div></div></div>
+
   <div class="card"><div class="row"><div class="caps">Vision</div><button class="btn small ghost" data-act="addImage">Add image</button></div>
     <div class="imgs">${(g.images||[]).map((src,i)=>`<img src="${src}" data-act="delImage" data-i="${i}">`).join('')}
       <div class="ph" data-act="addImage">＋</div></div></div>
@@ -998,9 +1002,6 @@ function screenGoal(){
       <div style="margin-top:12px"><button class="btn" data-act="playPlaylist">${PL.playing?'Stop':'Play playlist'}</button></div>`
       :`<div class="note" style="margin-top:10px">Add recordings to this goal and they play in order, one after another, with the screen locked.</div>`}
   </div>
-
-  <div class="card"><div class="circle-wrap"><button class="circle" data-act="tap"><div style="text-align:center">
-    <div class="num" id="bigCount">${g.count||0}</div><div class="lbl">Tap to repeat</div></div></button></div></div>
 
   <div class="card"><div class="caps">Notes</div>
     <textarea class="field" data-act="editNotes" style="margin-top:8px" dir="auto" autocorrect="off" spellcheck="false">${esc(g.notes||'')}</textarea></div>`;
@@ -1095,14 +1096,18 @@ function screenSound(){
 }
 
 function screenJournals(){
+  const n=jcount(); const past=Object.keys(S.journal||{}).filter(k=>k!==todayKey()&&((S.journal||{})[k]||'').trim()).sort().reverse();
   return `<h1>Journals</h1><p class="sub">Write it as if it already happened.</p>
   <div class="grid2">
-    <button class="card tight" data-act="newJournal" style="text-align:left;cursor:pointer"><div class="caps">Scripting</div><h2>New entry</h2><div class="tiny muted">${S.journals.length} written</div></button>
+    <button class="card tight" data-act="jToday" style="text-align:left;cursor:pointer"><div class="caps">Today</div><h2>${jtext(todayKey()).trim()?'Keep writing':'New entry'}</h2><div class="tiny muted">${n?n+' day'+(n===1?'':'s')+' written':'A page for every day'}</div></button>
     <button class="card tight" data-act="nav" data-k="vision" style="text-align:left;cursor:pointer"><div class="caps">Vision notebook</div><h2>Pages</h2><div class="tiny muted">${S.vision.length} pages</div></button>
   </div>
-  ${S.journals.length?S.journals.slice().reverse().map(j=>`<div class="card tight" data-act="openJournal" data-id="${j.id}" style="cursor:pointer">
-    <div class="caps">${new Date(j.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div>
-    <h2>${esc(j.title||'Untitled')}</h2><div class="tiny muted">${esc((j.body||'').slice(0,90))}</div></div>`).join(''):''}`;
+  <div class="caps" style="margin:16px 0 8px">Your pages</div>
+  <div class="card tight">
+    ${past.length?past.map(k=>`<div class="row" data-act="jDay" data-k="${k}" style="cursor:pointer;padding:11px 0;border-bottom:1px solid rgba(120,90,70,.10)">
+      <div><div style="font-size:14px">${jlbl(k)}</div><div class="tiny muted">${esc((jtext(k)||'').trim().split('\n')[0].slice(0,52))}</div></div>
+      <div class="icon-btn">\u203a</div></div>`).join(''):'<div class="tiny muted" style="padding:6px 0">Nothing written yet. Today is the first page.</div>'}
+  </div>`;
 }
 
 function screenVision(){
@@ -1133,7 +1138,7 @@ function screenProgress(){
   <div class="card"><div class="grid2">
     <div class="stat"><div class="v">${st}</div><div class="k">Day streak</div></div>
     <div class="stat"><div class="v">${S.totalReps}</div><div class="k">Repetitions</div></div>
-    <div class="stat"><div class="v">${days.length}</div><div class="k">Days practised</div></div>
+    <div class="stat"><div class="v">${days.length}</div><div class="k">${days.length===1?'Day practised':'Days practised'}</div></div>
     <div class="stat"><div class="v">${S.freezes.left}</div><div class="k">Freezes left</div></div>
   </div></div>
   <div class="card tight" data-act="chalAll" style="cursor:pointer;margin-bottom:14px"><div class="row">
@@ -1264,7 +1269,7 @@ function screenBoard(){
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
   <h1>Vision board</h1><p class="sub">A wide board. Drag the empty space to move around it.</p>
   <div class="row" style="margin:4px 0 10px;gap:10px">
-    <button class="chip ${BEDIT?'on':''}" data-act="bEdit" aria-pressed="${BEDIT?'true':'false'}">${BEDIT?'\u270e Editing \u2014 tap when done':'\u270e Edit'}</button>
+    <button class="chip ${BEDIT?'on':''}" data-act="bEdit" aria-pressed="${BEDIT?'true':'false'}">${BEDIT?'\u270e Done':'\u270e Edit'}</button>
     <div class="tiny muted" id="bEditHint">${BEDIT?'Photos can be moved, turned and resized':'Photos are locked where you put them'}</div>
   </div>
   ${items.length?`<div class="board-wrap"><div class="board ${BEDIT?'':'noedit'}" id="board" style="width:${BW}px;height:${boardH()}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
@@ -1467,10 +1472,8 @@ function jkey(){ return JDAY||todayKey(); }
 function jtext(k){ const j=S.journal||{}; return j[k]||''; }
 function jlbl(k){ return new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }
 function jshift(k,n){ const d=new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); const x=d.toLocaleDateString('en-CA'); return x>todayKey()?todayKey():x; }
-function jdays(){ const j=S.journal||{}; const out=[];
-  for(let i=0;i<=7;i++) out.push(new Date(Date.now()-i*864e5).toLocaleDateString('en-CA'));
-  Object.keys(j).filter(k=>!out.includes(k)&&(j[k]||'').trim()).sort().reverse().forEach(k=>out.push(k));
-  return out; }
+function jdays(){ const j=S.journal||{}; const t=todayKey();
+  return Object.keys(j).filter(k=>k!==t&&(j[k]||'').trim()).sort().reverse().slice(0,60); }
 function jcount(){ const j=S.journal||{}; return Object.keys(j).filter(k=>(j[k]||'').trim()).length; }
 function journalCard(){
   const n=jcount();
@@ -1491,6 +1494,7 @@ function screenJournal(){
   <div class="card"><textarea class="field" data-act="jIn" dir="auto" autocorrect="off" spellcheck="false" placeholder="Write anything\u2026" style="width:100%;min-height:230px;line-height:1.65;resize:vertical">${esc(jtext(k))}</textarea></div>
   <div class="caps" style="margin:16px 0 8px">Past days</div>
   <div class="card tight">
+    ${jdays().length?'':'<div class="tiny muted" style="padding:6px 0">Nothing written yet. Today is the first page.</div>'}
     ${jdays().map(d=>{ const txt=(jtext(d)||'').trim(); const sn=txt?txt.split('\n')[0].slice(0,46):'empty page';
       return `<div class="row" data-act="jDay" data-k="${d}" style="cursor:pointer;padding:11px 0;border-bottom:1px solid rgba(120,90,70,.10)">
         <div><div style="font-size:14px">${jlbl(d)}</div><div class="tiny muted">${esc(sn)}</div></div>
@@ -1999,6 +2003,7 @@ document.addEventListener('click',e=>{
     const g=goal(); if(g){ g.count=(g.count||0)+1; }
     const num=t.querySelector('#bigCount')||document.querySelector('#bigCount');
     if(num) num.textContent=d.reps;
+    const gt=document.querySelector('#goalToday'); if(gt) gt.textContent=d.reps+' of 55 today';
     const tot=document.querySelector('#totalReps'); if(tot) tot.textContent=S.totalReps;
     t.classList.add('pulse'); setTimeout(()=>t.classList.remove('pulse'),600);
     refreshPractice();
@@ -2006,9 +2011,10 @@ document.addEventListener('click',e=>{
     save();
     return;
   }
+  if(act==='jToday'){ JDAY=null; nav('journal'); return; }
   if(act==='jPrev'){ JDAY=jshift(jkey(),-1); render(); return; }
   if(act==='jNext'){ JDAY=jshift(jkey(),1); render(); return; }
-  if(act==='jDay'){ JDAY=t.dataset.k; render(); return; }
+  if(act==='jDay'){ JDAY=t.dataset.k; view='journal'; render(); window.scrollTo(0,0); return; }
   if(act==='step'){ const d=day(); d.steps=d.steps||{}; d.steps[t.dataset.k]=!d.steps[t.dataset.k];
     t.classList.toggle('done',!!d.steps[t.dataset.k]);
     d.ticks=Object.values(d.steps).filter(Boolean).length; save();
@@ -2132,7 +2138,7 @@ document.addEventListener('click',e=>{
   if(act==='mood'){ S.mood=S.mood||{}; S.mood[todayKey()]=+t.dataset.k; save(); render(); toast('Saved for today'); return; }
   if(act==='bEdit'){ BEDIT=!BEDIT;
     const bd=document.querySelector('#board'); if(bd) bd.classList.toggle('noedit',!BEDIT);
-    const chip=document.querySelector('[data-act=bEdit]'); if(chip){ chip.classList.toggle('on',BEDIT); chip.textContent=BEDIT?'\u270e Editing \u2014 tap when done':'\u270e Edit'; chip.setAttribute('aria-pressed',BEDIT?'true':'false'); }
+    const chip=document.querySelector('[data-act=bEdit]'); if(chip){ chip.classList.toggle('on',BEDIT); chip.textContent=BEDIT?'\u270e Done':'\u270e Edit'; chip.setAttribute('aria-pressed',BEDIT?'true':'false'); }
     const hint=document.querySelector('#bEditHint'); if(hint) hint.textContent=BEDIT?'Photos can be moved, turned and resized':'Photos are locked where you put them';
     const note=document.querySelector('#bEditNote'); if(note) note.textContent=BEDIT?'Edit is on: drag a photo to move it, tap it to write what you want from it, use the corner handles to turn and size it.':'Photos stay where you put them. Turn on Edit when you want to move or resize one.';
     toast(BEDIT?'Edit on \u2014 drag, turn and size':'Photos locked in place'); return; }
@@ -2272,7 +2278,9 @@ document.addEventListener('input',e=>{
   if(act==='cropZoom'){ CR.s=+t.value; const f=document.querySelector('#cropFrame'); if(f) f.style.backgroundSize=CR.s+'% auto'; }
   if(act==='jIn'){ S.journal=S.journal||{}; S.journal[jkey()]=t.value; save(); return; }
   if(act==='methAff'){ const m=methData(t.dataset.id); m.aff=t.value; save(); }
-  if(act==='gratIn'){ const i=+t.dataset.i; const a=gratDay(); a[i]=t.value; save(); const c=document.querySelector('#gratCount'); if(c) c.textContent=gratDone()+'/3'; }
+  if(act==='gratIn'){ const i=+t.dataset.i; const a=gratDay(); a[i]=t.value; save();
+    const c=document.querySelector('#gratCount'); if(c) c.textContent=gratDone()+'/3';
+    const pc=document.querySelector('#pracCard'); if(pc) pc.outerHTML=practiceCard(); return; }
   if(act==='moonNew'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].intention=t.value; save(); }
   if(act==='moonRelease'){ const mk=monthKey(); S.moon[mk]=S.moon[mk]||{}; S.moon[mk].release=t.value; save(); }
 });
