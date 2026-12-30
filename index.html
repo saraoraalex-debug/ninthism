@@ -282,6 +282,7 @@ function chalStart(c){ const d=new Date((c.start||todayKey())+'T12:00:00'); retu
 function chalIdx(c){ const st=chalStart(c); const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12); return Math.floor((t-st)/864e5); }
 function chalKey(c,i){ return new Date(chalStart(c).getTime()+i*864e5).toLocaleDateString('en-CA'); }
 function syncChalDay(k){ const any=chals().some(c=>chalMarks(c)[k]); const d=day(k); if(any) d.chal=1; else delete d.chal; }
+function resyncChalDays(){ Object.keys(S.days).forEach(k=>syncChalDay(k)); }
 function chalCard(c){
   const n=chalDays(c), done=chalDone(c), left=chalLeft(c), pct=chalPct(c), st=chalStreak(c), idx=chalIdx(c), tk=todayKey();
   const fin=done>=n; const m=chalMarks(c);
@@ -1122,10 +1123,10 @@ document.addEventListener('click',e=>{
     if(CH.id){ const c=chalById(CH.id); if(c){ c.name=name||c.name; c.days=days; c.start=start; c.goalId=gid||null; c.goalTitle=g?g.title:(c.goalTitle||''); } }
     else { chals().push({id:'c'+Date.now(),name:name||(g?g.title:'Challenge'),days,start,goalId:gid||null,goalTitle:g?g.title:'',marks:{},createdAt:Date.now()}); }
     save(); closeSheet(); nav('challenges'); toast(CH.id?'Challenge saved':'Challenge started'); return; }
-  if(act==='cRestart'){ const c=chalById(CH.id); if(!c) return; c.marks={}; c.start=todayKey(); save(); render(); openChallengeSheet(c.id); toast('Started over today'); return; }
+  if(act==='cRestart'){ const c=chalById(CH.id); if(!c) return; c.marks={}; c.start=todayKey(); resyncChalDays(); save(); render(); openChallengeSheet(c.id); toast('Started over today'); return; }
   if(act==='cDel'){ const c=chalById(CH.id); if(!c) return;
     if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
-    S.challenges=chals().filter(x=>x.id!==c.id); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
+    S.challenges=chals().filter(x=>x.id!==c.id); resyncChalDays(); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
   if(act==='routineSheet'){ openRoutineSheet(); return; }
   if(act==='closeSheet'){ closeSheet(); return; }
 });
