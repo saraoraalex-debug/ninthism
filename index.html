@@ -2742,7 +2742,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
       <div class="card" style="margin-top:14px"><div class="caps">Also here</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn small ghost" data-act="nav" data-k="steady">When it doesn't feel like it's happening</button>
-        <button class="btn small ghost" data-act="nav" data-k="surrender">التسليم</button>
+        <button class="btn small ghost" data-act="nav" data-k="surrender">Letting go</button>
         <button class="btn small ghost" data-act="dqOpen">Today's question</button>
       </div></div>
     <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>`;
@@ -2857,7 +2857,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
     const dueCards=due.map(x=>`<div class="card" style="margin-top:14px">
         <div class="caps">A week ago you wrote</div>
         <h2 style="margin-top:8px">${esc(x.text)}</h2>
-        <div class="caps" dir="rtl" style="margin-top:14px;font-size:13px">لسه ماسكة فيها؟</div>
+        <div class="caps" dir="rtl" style="margin-top:14px;font-size:13px">Still holding it?</div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn small" data-act="srHold" data-id="${x.id}">Still holding it</button>
           <button class="btn small ghost" data-act="srLet" data-id="${x.id}">I let it go</button>
@@ -2868,7 +2868,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
     const doneRows=done.map(x=>`<div class="row-item"><div><div class="said" style="opacity:.75">${esc(x.text)}</div>
         <div class="caps" style="margin-top:4px">${x.status==='released'?'Let go':'Held again'}</div></div>
         <button class="btn small ghost" data-act="srDel" data-id="${x.id}" style="margin-left:auto;padding:6px 10px">×</button></div>`).join('');
-    return `<h1>التسليم</h1><p class="sub">Write what you are gripping. It closes for a week, then it asks you once.</p>
+    return `<h1>Letting go</h1><p class="sub">Write what you are gripping. It closes for a week, then it asks you once.</p>
       ${dueCards}
       <div class="card" style="margin-top:14px">
         <div class="caps">Closed</div>
@@ -2879,7 +2879,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
       <div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="proof">Back</button>`;
   }
   function openSurrenderSheet(){
-    openSheet(`<h2>التسليم</h2><p class="sub">What are you gripping? Write it once. It closes for a week.</p>
+    openSheet(`<h2>Letting go</h2><p class="sub">What are you gripping? Write it once. It closes for a week.</p>
       <textarea class="field" id="srText" dir="auto" autocorrect="off" spellcheck="false" style="min-height:110px" placeholder="The flat. The answer. The money."></textarea>
       <div style="height:14px"></div><button class="btn" id="srSave">Close it for a week</button>
       <div style="height:8px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
@@ -2980,7 +2980,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
    out+='<div class="card" style="margin-top:14px"><div class="caps">Also here</div>'
      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
      +'<button class="btn small ghost" data-act="nav" data-k="steady">When it doesn't feel like it's happening</button>'
-     +'<button class="btn small ghost" data-act="nav" data-k="surrender">التسليم</button>'
+     +'<button class="btn small ghost" data-act="nav" data-k="surrender">Letting go</button>'
      +'<button class="btn small ghost" data-act="dqOpen">Today's question</button>'
      +'</div></div>';
    out+='<div style="height:14px"></div><button class="btn ghost" data-act="nav" data-k="goals">Back to Goals</button>';
