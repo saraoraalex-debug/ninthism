@@ -105,8 +105,8 @@ textarea.field{min-height:110px}
 .chip-row{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--bg-2);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:13px;cursor:pointer;transition:.2s}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;justify-content:space-around;align-items:center;
-  border-radius:26px;padding:10px 6px;background:color-mix(in srgb, var(--card) 82%, transparent);box-shadow:0 20px 40px -26px rgba(80,30,40,.5);
+nav.tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;display:flex;justify-content:space-around;align-items:center;
+  border-radius:26px;padding:8px 2px;background:color-mix(in srgb, var(--card) 82%, transparent);box-shadow:0 20px 40px -26px rgba(80,30,40,.5);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line)}
 
 .track{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;margin-top:8px;
@@ -120,13 +120,13 @@ nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-in
 .tk-hint{font-size:11px;letter-spacing:.06em;color:var(--muted);margin-top:3px}
 .tk-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);
   font-size:12px;line-height:1;flex:0 0 auto;cursor:pointer}
-nav.tabs button.fab{flex:0 0 auto;width:52px;height:52px;margin:-18px 2px 0;border-radius:50%;border:none;cursor:pointer;
+nav.tabs button.fab{flex:0 0 auto;width:46px;height:46px;margin:-16px 0 0;border-radius:50%;border:none;cursor:pointer;
   background:linear-gradient(160deg, var(--accent-2), var(--accent));color:#fff;font-size:26px;line-height:1;
   box-shadow:0 14px 26px -12px rgba(120,40,60,.7);display:grid;place-items:center;transition:transform .18s ease}
 nav.tabs button.fab:active{transform:scale(.94)}
-nav.tabs button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;
-  font-size:10px;letter-spacing:.06em;cursor:pointer;padding:6px 8px;border-radius:14px;transition:.25s}
-nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:8.5px;letter-spacing:.01em;cursor:pointer;padding:6px 2px;border-radius:14px;transition:.25s}
+nav.tabs button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--accent)}
 nav.tabs button.on svg{stroke-width:1.9}
 .hero-card{background:linear-gradient(160deg,var(--accent),var(--accent-2));color:#fff;border:none}
@@ -222,8 +222,8 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .spread{perspective:1400px;margin-top:4px}
 .planner-page{position:relative;width:100%;height:min(64vh,560px);border-radius:10px;overflow:hidden;touch-action:none;
   background-color:#fdfbf7;background-image:radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);
-  border:14px solid transparent;
-  border-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23fdfbf7'/%3E%3Cpath d='M0 18 Q7 5 14 18 Q21 5 28 18' stroke='%23e8a4ba' fill='none' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='9' r='2.1' fill='%23f3bccd'/%3E%3Cpath d='M0 24 H28' stroke='%23f6d6df' stroke-width='1'/%3E%3C/svg%3E") 14 round;
+  border:18px solid transparent;
+  border-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Crect width='30' height='30' fill='%23fdfbf7'/%3E%3Cpath d='M0 20 Q7.5 6 15 20 Q22.5 6 30 20' stroke='%23e08fa9' fill='none' stroke-width='2'/%3E%3Cpath d='M0 25 Q7.5 12 15 25 Q22.5 12 30 25' stroke='%23f4c2d1' fill='none' stroke-width='1.4'/%3E%3Ccircle cx='15' cy='8' r='2.6' fill='%23efb0c3'/%3E%3Ccircle cx='4' cy='14' r='1.6' fill='%23f6d3dd'/%3E%3Ccircle cx='26' cy='14' r='1.6' fill='%23f6d3dd'/%3E%3C/svg%3E") 18 round;
   box-shadow:0 26px 52px -28px rgba(90,40,40,.55), 0 1px 0 rgba(255,255,255,.7) inset;
   transform-origin:50% 50%;transition:transform .3s ease}
 .planner-page.grid{background-image:linear-gradient(rgba(120,90,70,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,70,.12) 1px,transparent 1px),radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);background-size:26px 26px,26px 26px,auto}
@@ -234,12 +234,8 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
 .binding .wire{position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;border-radius:3px;
   background:linear-gradient(90deg,#8f887e 0%,#e6e1d8 30%,#fffdf8 48%,#c9c2b7 70%,#8a837a 100%);
   box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.binding .ring{position:relative;width:52px;height:24px}
-.binding .ring b{position:absolute;inset:0;border-radius:13px;border:3px solid transparent;
-  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(168,160,150,.55) 55%,rgba(255,255,255,.9)) border-box;
-  -webkit-mask:linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
-  box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.binding .ring{position:relative;width:54px;height:26px;display:block}
+.binding .ring svg{display:block;width:54px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .binding .ring i{position:absolute;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;
   background:radial-gradient(circle at 35% 35%, #4a413c, #211c19 70%);box-shadow:0 1px 0 rgba(255,255,255,.6)}
 .binding .ring i.l{left:1px}
@@ -273,6 +269,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
   <button class="fab" id="fab" data-act="newGoal" aria-label="New goal">+</button>
   <button data-nav="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Sound</button>
   <button data-nav="journals"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6"/></svg>Journals</button>
+  <button data-nav="methods"><svg viewBox="0 0 24 24"><path d="M12 4v3M12 17v3M6 12H3M21 12h-3"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>Methods</button>
   <button data-nav="progress"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Progress</button>
 </nav>
 
@@ -761,7 +758,6 @@ function screenToday(){
 
   ${boardCard()}
   ${plannerCard()}
-  ${methodsCard()}
 
   <div class="card">
     <div class="row"><div><h2>The 3 · 6 · 9</h2><div class="tiny muted">Three taps, three times a day</div></div>
@@ -1324,7 +1320,7 @@ let PC=null, PDRAW=null, PB=null, UNDO=[];
 let PEN={color:'#5b3a30',w:3,erase:false};
 function planner(){
   S.planner=S.planner||{pages:[],cur:0}; const P=S.planner;
-  if(!P.pages.length) P.pages.push({id:'p'+Date.now(),style:'dots',strokes:[],items:[]});
+  if(!P.pages.length) P.pages.push({id:'p'+Date.now(),style:'blank',strokes:[],items:[]});
   P.pages.forEach(p=>{ if(!Array.isArray(p.strokes)) p.strokes=[]; if(!Array.isArray(p.items)) p.items=[]; });
   if(P.cur>=P.pages.length) P.cur=P.pages.length-1;
   if(P.cur<0) P.cur=0;
@@ -1345,7 +1341,7 @@ function screenPlanner(){
       <img data-pbid="${it.id}" alt=""><div class="brot" data-protate="${it.id}">\u21bb</div><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
     <div class="crease"></div>
     <div class="binding"><div class="wire"></div>
-      ${[0,1,2,3,4,5,6].map(()=>'<div class="ring"><b></b><i class="l"></i><i class="r"></i></div>').join('')}
+      ${[0,1,2,3,4,5,6].map(()=>'<div class="ring"><i class="l"></i><i class="r"></i><svg viewBox="0 0 54 26"><ellipse cx="27" cy="13" rx="23" ry="9" fill="none" stroke="#a49c91" stroke-width="4.4"/><ellipse cx="27" cy="13" rx="23" ry="9" fill="none" stroke="#fbf8f2" stroke-width="1.7"/><ellipse cx="27" cy="9.5" rx="20" ry="5" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.2"/></svg></div>').join('')}
     </div>
   </div></div>
   <div class="row" style="margin-top:12px">
@@ -1481,10 +1477,30 @@ document.addEventListener('pointercancel',()=>{ PDRAW=null; if(PB){ PB=null; sav
 
 /* ---------- methods ---------- */
 const METHODS=[
- {id:'m55',name:'55 × 5',sub:'55 repetitions a day, five days',target:55},
- {id:'m369',name:'3 · 6 · 9',sub:'Three in the morning, six at midday, nine at night',target:18},
- {id:'script',name:'Scripting',sub:'Write it as if it already happened',target:1},
- {id:'whisper',name:'Whisper',sub:'Say it under your breath, three times, three times a day',target:9}
+ {id:'m55',name:'55 × 5',sub:'55 repetitions a day, five days',target:55,
+  desc:'Fifty-five repetitions a day, five days in a row, the same line each time.',
+  steps:['Say or write the line 55 times today.','Come back tomorrow and do it again.','Five days makes the run.']},
+ {id:'m369',name:'3 · 6 · 9',sub:'Three in the morning, six at midday, nine at night',target:18,
+  desc:'Three in the morning, six at midday, nine at night, the same line each time.',
+  steps:['Three when you wake.','Six in the middle of the day.','Nine before you sleep.']},
+ {id:'script',name:'Scripting',sub:'Write it as if it already happened',target:1,head:'Write it once',
+  desc:'Write the goal in the present tense, as if it already happened, in your own words.',
+  steps:['Open the Planner or a journal page.','Write it as if it is already true.','Read it back once, slowly.']},
+ {id:'whisper',name:'Whisper',sub:'Whisper it three times, three times a day',target:9,head:'Nine whispers',
+  desc:'Close your eyes, imagine walking up to the person, whisper your request three times with certainty, then walk away.',
+  steps:['Close your eyes.','Imagine the person in front of you.','Whisper your words three times, certain.','Walk away.']},
+ {id:'focus',name:'Focus Wheel',sub:'A circle, the goal in the middle, twelve reasons around it',target:1,head:'One wheel',
+  desc:'Draw a circle, put the goal in the centre, then write twelve believable statements around it until the doubt goes quiet.',
+  steps:['Draw a circle.','Write the goal in the middle.','Write twelve statements you can believe around it.','Read them until it feels true.']},
+ {id:'sats',name:'SATS',sub:'A short scene, imagined as you fall asleep',target:1,head:'Once tonight',
+  desc:'A state akin to sleep: one short scene, five to ten seconds, that proves it is done, repeated while you are drowsy.',
+  steps:['Pick one short scene that proves it happened.','Keep it five to ten seconds.','Repeat it as you drift off.']},
+ {id:'s17',name:'17 seconds',sub:'Hold the feeling for 17 seconds, then 68',target:1,head:'One run',
+  desc:'Hold pure focus on the feeling of the goal for seventeen seconds without a distracting thought, then stretch it to sixty-eight.',
+  steps:['Sit still and bring the feeling up.','Count to seventeen without slipping.','If a thought pulls you away, start again.','When seventeen is easy, go to sixty-eight.']},
+ {id:'sublim',name:'Subliminals',sub:'Under the surface, while you work or sleep',target:1,head:'One session',
+  desc:'Audio with affirmations or calm frequencies playing under what you are doing, or while you sleep.',
+  steps:['Open Sound.','Choose a background and your affirmation.','Let it play while you work or sleep.']}
 ];
 let METH='m55';
 function methData(id){ S.methods=S.methods||{}; const m=S.methods[id]||(S.methods[id]={aff:'',start:'',counts:{}}); if(!m.counts) m.counts={}; return m; }
@@ -1530,10 +1546,17 @@ function screenMethod(){
     const n=+m.counts[k]||0; const target=def.target||1;
     const days=Object.keys(m.counts).filter(x=>(+m.counts[x]||0)>0).length;
     body=`<div class="card">
-      <div class="row"><div><div class="caps">Today</div><h2>${id==='script'?'Write it once':'Nine whispers'}</h2></div><div class="tiny muted">${n}/${target}</div></div>
+      <div class="row"><div><div class="caps">Today</div><h2>${esc(def.head||'Once today')}</h2></div><div class="tiny muted">${n}/${target}</div></div>
       <div class="bar"><i style="width:${Math.min(100,Math.round(n/target*100))}%"></i></div>
       <div style="margin-top:14px"><button class="btn" data-act="methTap" data-id="${id}">${n?'One more':'Mark it done'}</button></div>
       <div class="tiny muted" style="margin-top:10px">${days} day${days===1?'':'s'} with this method</div>
+    </div>
+    <div class="card">
+      <div class="caps">How</div>
+      <p class="note" style="margin:8px 0 0">${esc(def.desc||'')}</p>
+      ${(def.steps||[]).map((x,i)=>`<div style="display:flex;gap:10px;margin-top:12px"><div class="tiny" style="color:var(--accent);min-width:14px">${i+1}</div><div class="label" style="font-size:14px">${esc(x)}</div></div>`).join('')}
+      ${id==='sublim'?`<div style="margin-top:16px"><button class="btn ghost" data-act="nav" data-k="sound">Open Sound</button></div>`:''}
+      ${id==='focus'?`<div style="margin-top:16px"><button class="btn ghost" data-act="nav" data-k="planner">Draw the wheel in the Planner</button></div>`:''}
     </div>`;
   }
   return `<button class="back" data-act="nav" data-k="methods">‹ Methods</button>
@@ -1585,7 +1608,7 @@ function screenMoon(){
 function render(){
   applyTheme();
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','methods','method'].includes(view)&&b.dataset.nav==='today')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')));
   const v=$('#view');
   const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,methods:screenMethods,method:screenMethod,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
