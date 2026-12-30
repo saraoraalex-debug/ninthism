@@ -311,6 +311,8 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
   color:var(--accent);display:grid;place-items:center;font-size:calc(17px / var(--bs,1));touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.26),0 0 0 1px rgba(120,90,70,.14)}
 .pimg .bres{position:absolute;right:calc(4px / var(--bs,1));bottom:calc(4px / var(--bs,1));width:calc(32px / var(--bs,1));height:calc(32px / var(--bs,1));border-radius:50%;background:rgba(255,255,255,.95);
   color:var(--accent);display:grid;place-items:center;font-size:calc(17px / var(--bs,1));touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.26),0 0 0 1px rgba(120,90,70,.14)}
+.board.noedit .bimg{pointer-events:none}
+.board.noedit .bimg .brot,.board.noedit .bimg .bres{display:none}
 .board-wrap{background-image:radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent) 0%, transparent 40%)}
 </style>
 </head>
@@ -1236,11 +1238,16 @@ function boardCard(){
     <div class="row"><div><div class="caps">Vision board</div><h2 style="font-size:18px">${n?n+' photo'+(n===1?'':'s')+' on the board':'Add photos of what you want'}</h2></div>
     <div class="icon-btn">›</div></div></div>`;
 }
+let BEDIT=false;
 function screenBoard(){
   const items=S.board||[];
   return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
   <h1>Vision board</h1><p class="sub">A wide board. Drag the empty space to move around it.</p>
-  ${items.length?`<div class="board-wrap"><div class="board" id="board" style="width:${BW}px;height:${boardH()}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
+  <div class="row" style="margin:4px 0 10px;gap:10px">
+    <button class="chip ${BEDIT?'on':''}" data-act="bEdit" aria-pressed="${BEDIT?'true':'false'}">${BEDIT?'\u270e Editing \u2014 tap when done':'\u270e Edit'}</button>
+    <div class="tiny muted">${BEDIT?'Photos can be moved, turned and resized':'Photos are locked where you put them'}</div>
+  </div>
+  ${items.length?`<div class="board-wrap"><div class="board ${BEDIT?'':'noedit'}" id="board" style="width:${BW}px;height:${boardH()}px">${items.map(b=>`<div class="bimg" data-bimg="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:rotate(${b.rot||0}deg)">
       <img data-bid="${b.id}" alt=""><div class="brot" data-brot="${b.id}">↻</div><div class="bres" data-bresize="${b.id}">⤢</div></div>`).join('')}</div></div>
     <div class="row" style="margin-top:10px;gap:8px">
       <button class="chip" data-act="bZoomOut" aria-label="Zoom out">−</button>
@@ -1248,7 +1255,7 @@ function screenBoard(){
       <button class="chip" data-act="bFit">See all</button>
       <div class="tiny muted" id="bZoom" style="margin-left:auto">${Math.round(BV.s*100)}%</div>
     </div>
-    <div class="note" style="margin-top:8px">Drag the empty space to move the board. Drag a photo to move that photo alone. The corner handle resizes it. Tap a photo to write what you want from it.</div>
+    <div class="note" style="margin-top:8px">${BEDIT?'Edit is on: drag a photo to move it, tap it to write what you want from it, use the corner handles to turn and size it.':'Photos stay where you put them. Turn on Edit when you want to move or resize one.'}</div>
     <div style="margin-top:12px"><button class="btn ghost" data-act="bAdd">Add photos</button></div>`
    :`<div class="card"><div class="note">A blank board. Add photos of what you want, then tap each one and write what it is for.</div>
      <div style="margin-top:14px"><button class="btn" data-act="bAdd">Add photos</button></div></div>`}`;
@@ -1370,6 +1377,7 @@ document.addEventListener('pointerdown',e=>{
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(PT.size===2){ PINCH={d:pinchDist(),s:BV.s,mid:pinchMid(),tx:BV.tx,ty:BV.ty,r:wrap.getBoundingClientRect()}; BD=null; PAN=null; return; }
   const img=e.target.closest('[data-bimg]');
+  if(img&&!BEDIT){ PAN={x:e.clientX,y:e.clientY,tx:BV.tx,ty:BV.ty}; return; }
   if(img){
     const it=boardItem(img.dataset.bimg); if(!it) return;
     const rh=e.target.closest('[data-brot]');
@@ -2099,6 +2107,7 @@ document.addEventListener('click',e=>{
   if(act==='cDel'){ const c=chalById(CH.id); if(!c) return;
     if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
     S.challenges=chals().filter(x=>x.id!==c.id); resyncChalDays(); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
+  if(act==='bEdit'){ BEDIT=!BEDIT; render(); toast(BEDIT?'Edit on \u2014 drag, turn and size':'Photos locked in place'); return; }
   if(act==='bAdd'){ addBoardPhotos(); return; }
   if(act==='bRot'){ const it=boardItem(t.dataset.id); if(!it) return; it.rot=+t.value; save();
     const el=document.querySelector('.bimg[data-bimg="'+it.id+'"]'); if(el) el.style.transform='rotate('+it.rot+'deg)';
