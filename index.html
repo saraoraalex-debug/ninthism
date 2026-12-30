@@ -219,20 +219,37 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
   border-radius:50% 50% 0 0/46% 46% 0 0;border:1px solid rgba(255,255,255,.34);opacity:.7;pointer-events:none}
 .hero-card{position:relative;overflow:hidden}
 .hero-card>*{position:relative;z-index:1}
-.planner-page{position:relative;width:100%;height:min(62vh,540px);border-radius:16px;overflow:hidden;touch-action:none;
-  background-color:#fdfaf4;background-image:radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);
-  box-shadow:0 22px 46px -26px rgba(90,40,40,.55), inset 0 0 0 1px rgba(120,80,60,.10)}
-.planner-page.grid{background-image:linear-gradient(rgba(120,90,70,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,70,.14) 1px,transparent 1px),radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);background-size:26px 26px,26px 26px,auto}
-.planner-page.dots{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.26) 1.1px, transparent 0),radial-gradient(circle at 20% 10%, rgba(255,255,255,.9), transparent 60%);background-size:24px 24px,auto}
+.spread{perspective:1400px;margin-top:4px}
+.planner-page{position:relative;width:100%;height:min(64vh,560px);border-radius:10px;overflow:hidden;touch-action:none;
+  background-color:#fdfbf7;background-image:radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);
+  border:14px solid transparent;
+  border-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23fdfbf7'/%3E%3Cpath d='M0 18 Q7 5 14 18 Q21 5 28 18' stroke='%23e8a4ba' fill='none' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='9' r='2.1' fill='%23f3bccd'/%3E%3Cpath d='M0 24 H28' stroke='%23f6d6df' stroke-width='1'/%3E%3C/svg%3E") 14 round;
+  box-shadow:0 26px 52px -28px rgba(90,40,40,.55), 0 1px 0 rgba(255,255,255,.7) inset;
+  transform-origin:50% 50%;transition:transform .3s ease}
+.planner-page.grid{background-image:linear-gradient(rgba(120,90,70,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,70,.12) 1px,transparent 1px),radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);background-size:26px 26px,26px 26px,auto}
+.planner-page.dots{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.22) 1.1px, transparent 0),radial-gradient(circle at 20% 8%, rgba(255,255,255,.95), transparent 62%);background-size:24px 24px,auto}
 .planner-page canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.planner-page .rings{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-evenly;pointer-events:none;z-index:3}
-.planner-page .rings i{display:block;width:30px;height:9px;border-radius:6px;
-  background:linear-gradient(180deg,#f2eee7,#b9b2a8 42%,#847d74 58%,#d8d1c6);
-  box-shadow:0 1px 3px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8)}
-.planner-page .fold{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(120,90,70,.13);z-index:2;pointer-events:none}
+.binding{position:absolute;left:50%;top:10px;bottom:10px;width:52px;transform:translateX(-50%);pointer-events:none;z-index:4;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.binding .wire{position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;border-radius:3px;
+  background:linear-gradient(90deg,#8f887e 0%,#e6e1d8 30%,#fffdf8 48%,#c9c2b7 70%,#8a837a 100%);
+  box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.binding .ring{position:relative;width:52px;height:24px}
+.binding .ring b{position:absolute;inset:0;border-radius:13px;border:3px solid transparent;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(168,160,150,.55) 55%,rgba(255,255,255,.9)) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.binding .ring i{position:absolute;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #4a413c, #211c19 70%);box-shadow:0 1px 0 rgba(255,255,255,.6)}
+.binding .ring i.l{left:1px}
+.binding .ring i.r{right:1px}
+.planner-page .crease{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:linear-gradient(180deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
 .pimg{position:absolute;border-radius:10px;overflow:hidden;touch-action:none;z-index:2;background:#efe9e1;
   box-shadow:0 10px 22px -12px rgba(90,40,40,.55), 0 0 0 1px rgba(255,255,255,.6)}
 .pimg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.pimg .brot{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);
+  color:var(--accent);display:grid;place-items:center;font-size:11px;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .pimg .bres{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);
   color:var(--accent);display:grid;place-items:center;font-size:11px;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .board-wrap{background-image:radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent) 0%, transparent 40%)}
@@ -1322,13 +1339,15 @@ function plannerCard(){
 function screenPlanner(){
   const P=planner(); const pg=P.pages[P.cur];
   return `<h1>Planner</h1><p class="sub">Paper, your hand, your words.</p>
-  <div class="planner-page ${pg.style}" id="pPage">
+  <div class="spread"><div class="planner-page ${pg.style}" id="pPage">
     <canvas id="pCanvas"></canvas>
-    ${(pg.items||[]).map(it=>`<div class="pimg" data-pimg="${it.id}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%">
-      <img data-pbid="${it.id}" alt=""><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
-    <div class="fold"></div>
-    <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  </div>
+    ${(pg.items||[]).map(it=>`<div class="pimg" data-pimg="${it.id}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:rotate(${it.rot||0}deg)">
+      <img data-pbid="${it.id}" alt=""><div class="brot" data-protate="${it.id}">\u21bb</div><div class="bres" data-presize="${it.id}">\u2922</div></div>`).join('')}
+    <div class="crease"></div>
+    <div class="binding"><div class="wire"></div>
+      ${[0,1,2,3,4,5,6].map(()=>'<div class="ring"><b></b><i class="l"></i><i class="r"></i></div>').join('')}
+    </div>
+  </div></div>
   <div class="row" style="margin-top:12px">
     <button class="chip" data-act="pPrev">‹ Back</button>
     <div class="tiny muted">Page ${P.cur+1} of ${P.pages.length}</div>
@@ -1431,12 +1450,23 @@ document.addEventListener('pointerdown',e=>{
   const img=e.target.closest('[data-pimg]'); if(!img) return;
   const page=img.closest('#pPage'); if(!page) return;
   const pg=planner().pages[planner().cur]; const it=(pg.items||[]).find(x=>x.id===img.dataset.pimg); if(!it) return;
+  if(e.target.closest('[data-protate]')){
+    const rr=page.getBoundingClientRect();
+    PB={mode:'rotate',it,el:img,cx:rr.left+rr.width/2,cy:rr.top+rr.height/2,
+        a0:Math.atan2(e.clientY-(rr.top+rr.height/2),e.clientX-(rr.left+rr.width/2))*180/Math.PI,r0:it.rot||0,r:rr};
+    try{ img.setPointerCapture(e.pointerId); }catch(err){}
+    return;
+  }
   PB={mode:e.target.closest('[data-presize]')?'resize':'move',it,el:img,r:page.getBoundingClientRect(),sx:e.clientX,sy:e.clientY,x0:it.x,y0:it.y,w0:it.w};
   try{ img.setPointerCapture(e.pointerId); }catch(err){}
 });
 document.addEventListener('pointermove',e=>{
   if(!PB) return;
   const dx=e.clientX-PB.sx, dy=e.clientY-PB.sy;
+  if(PB.mode==='rotate'){
+    const ang=Math.atan2(e.clientY-PB.cy,e.clientX-PB.cx)*180/Math.PI;
+    PB.it.rot=Math.round(PB.r0+(ang-PB.a0)); PB.el.style.transform='rotate('+PB.it.rot+'deg)'; return;
+  }
   if(PB.mode==='move'){
     PB.it.x=Math.max(-10,Math.min(94,PB.x0+dx/PB.r.width*100));
     PB.it.y=Math.max(-10,Math.min(94,PB.y0+dy/PB.r.height*100));
@@ -1722,8 +1752,8 @@ document.addEventListener('click',e=>{
   if(act==='penErase'){ PEN.erase=!PEN.erase; render(); return; }
   if(act==='pUndo'){ const P=planner(); if(!UNDO.length){ toast('Nothing to undo'); return; } P.pages[P.cur].strokes=JSON.parse(UNDO.pop()); save(); render(); return; }
   if(act==='pPhoto'){ pAddPhotos(); return; }
-  if(act==='pPrev'){ const P=planner(); P.cur=Math.max(0,P.cur-1); save(); render(); return; }
-  if(act==='pNext'){ const P=planner(); P.cur=Math.min(P.pages.length-1,P.cur+1); save(); render(); return; }
+  if(act==='pPrev'){ flipPage(-1); return; }
+  if(act==='pNext'){ flipPage(1); return; }
   if(act==='pAdd'){ openPageSheet(); return; }
   if(act==='pDel'){ const P=planner(); if(P.pages.length<2){ toast('Keep one page'); return; }
     if(!confirm('Delete this page? Everything on it goes with it.')) return;
@@ -1837,6 +1867,20 @@ function openStepSheet(k,id,from){
       <button class="chip" data-act="stepDown">Move down</button>
       <button class="chip" data-act="stepDel">Delete</button></div>`:''}
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
+function flipPage(dir){
+  const P=planner(); const next=P.cur+dir;
+  if(next<0||next>=P.pages.length){ toast(dir>0?'Last page':'First page'); return; }
+  const page=document.querySelector('#pPage');
+  if(!page){ P.cur=next; save(); render(); return; }
+  page.style.transform='rotateY('+(dir>0?-92:92)+'deg)';
+  setTimeout(()=>{
+    P.cur=next; save(); render();
+    const p2=document.querySelector('#pPage');
+    if(!p2) return;
+    p2.style.transition='none'; p2.style.transform='rotateY('+(dir>0?92:-92)+'deg)';
+    requestAnimationFrame(()=>{ p2.style.transition='transform .3s ease'; p2.style.transform='rotateY(0deg)'; });
+  },300);
 }
 function openPageSheet(){
   openSheet(`<h2>New page</h2><p class="sub">Pick the paper.</p>
