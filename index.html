@@ -2009,7 +2009,7 @@ function ltState(l){ return !l.sealed?'draft':(ltDue(l)?'open':'sealed'); }
 function ltWritten(l){ return ltDay(new Date(l.createdAt||Date.now()).toLocaleDateString('en-CA')); }
 function ltBig(l){
   openSheet(`<div class="caps" style="margin-bottom:10px">Letter to the future</div>
-  <div class="ltpaper">${esc(l.body||'')}</div>
+  <div class="ltpaper" dir="auto">${esc(l.body||'')}</div>
   <div class="tiny muted" style="margin-top:12px">Written ${ltWritten(l)} \u00b7 opened ${ltDay(l.openOn)}</div>
   <button class="btn ghost" style="width:100%;margin-top:14px" data-act="ltClose">Close</button>`);
 }
@@ -2063,7 +2063,7 @@ function screenLetter(){
   }
   return `${head}<h1>Opened</h1><p class="sub">${ltDay(l.openOn)}.</p>
   <div class="ltwrap"><img src="${LT.open}" alt="">
-    <div class="ltcard ltopen-card"><div class="ltread">${esc(l.body||'')}</div></div>
+    <div class="ltcard ltopen-card"><div class="ltread" dir="auto">${esc(l.body||'')}</div></div>
   </div>
   <button class="btn ghost" style="width:100%;margin-top:14px" data-act="lBig">Read it larger</button>
   <div class="tiny muted" style="text-align:center;margin-top:10px">Written ${ltWritten(l)}</div>`;
