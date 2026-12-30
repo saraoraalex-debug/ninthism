@@ -138,6 +138,19 @@ nav.tabs button.on svg{stroke-width:1.9}
 .cal .d.on{background:var(--accent);color:#fff}
 .cal .d.frz{background:var(--accent-3);color:var(--accent)}
 .cal .h{background:none;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+.bar{height:8px;border-radius:999px;background:color-mix(in srgb, var(--ink) 9%, transparent);overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .45s ease}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.cgrid .c{aspect-ratio:1;border-radius:11px;display:grid;place-items:center;font-size:10.5px;color:var(--muted);
+  background:color-mix(in srgb, var(--bg-2) 92%, transparent);border:1px solid transparent;cursor:pointer;transition:.2s}
+.cgrid .c.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.cgrid .c.today{border-color:var(--accent-2)}
+.cgrid .c.miss{color:color-mix(in srgb, var(--muted) 55%, transparent)}
+.cgrid .c.fut{opacity:.34;cursor:default}
+.cgrid .c:active{transform:scale(.93)}
+.fitem{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.fitem:last-child{border-bottom:none}
+.fitem .ok{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
 .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .imgs img,.imgs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--bg-2);display:grid;place-items:center;color:var(--muted);font-size:22px;cursor:pointer}
 .slider{width:100%;accent-color:var(--accent);height:26px}
@@ -223,6 +236,7 @@ const blank=()=>({
     night:[{id:'r8',text:'Mind movie'},{id:'r9',text:'Read or listen to your affirmations'},{id:'r10',text:'Let the tape run'}]
   },
   audio:[],
+  challenges:[],
   totalReps:0
 });
 let S=load();
@@ -239,7 +253,7 @@ function goal(){
 }
 
 /* ---------- streak ---------- */
-function activeDays(){ return Object.keys(S.days).filter(d=>{const x=S.days[d]; return x.reps>0||x.ticks>0||routineDone(x)>0;}).sort(); }
+function activeDays(){ return Object.keys(S.days).filter(d=>{const x=S.days[d]; return x.reps>0||x.ticks>0||routineDone(x)>0||x.chal;}).sort(); }
 function routineDone(x){ const r=x.routine||{}; const n=o=>o&&!Array.isArray(o)?Object.values(o).filter(Boolean).length:0; return n(r.morning)+n(r.day)+n(r.night); }
 function streak(){
   const set=new Set(activeDays()); let n=0; const d=new Date();
@@ -252,6 +266,64 @@ function streak(){
   }
   return n;
 }
+/* ---------- challenges ---------- */
+function chals(){ return S.challenges||(S.challenges=[]); }
+function chalById(id){ return chals().find(c=>c.id===id); }
+function chalDays(c){ return Math.max(1,Math.min(365,parseInt(c.days,10)||21)); }
+function chalMarks(c){ return c.marks||(c.marks={}); }
+function chalDone(c){ const m=chalMarks(c); return Object.keys(m).filter(k=>m[k]).length; }
+function chalLeft(c){ return Math.max(0,chalDays(c)-chalDone(c)); }
+function chalPct(c){ return Math.min(100,Math.round(chalDone(c)/chalDays(c)*100)); }
+function chalFinished(c){ return chalDone(c)>=chalDays(c); }
+function chalStreak(c){ const m=chalMarks(c); let n=0; const d=new Date();
+  for(let i=0;i<400;i++){ const k=new Date(d.getTime()-i*864e5).toLocaleDateString('en-CA');
+    if(m[k]) n++; else if(i===0) continue; else break; } return n; }
+function chalStart(c){ const d=new Date((c.start||todayKey())+'T12:00:00'); return isNaN(d)?new Date():d; }
+function chalIdx(c){ const st=chalStart(c); const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12); return Math.floor((t-st)/864e5); }
+function chalKey(c,i){ return new Date(chalStart(c).getTime()+i*864e5).toLocaleDateString('en-CA'); }
+function syncChalDay(k){ const any=chals().some(c=>chalMarks(c)[k]); const d=day(k); if(any) d.chal=1; else delete d.chal; }
+function chalCard(c){
+  const n=chalDays(c), done=chalDone(c), left=chalLeft(c), pct=chalPct(c), st=chalStreak(c), idx=chalIdx(c), tk=todayKey();
+  const fin=done>=n; const m=chalMarks(c);
+  const cells=Array.from({length:n},(_,i)=>{
+    const k=chalKey(c,i); const on=!!m[k]; const isToday=k===tk; const fut=i>idx;
+    const cls=[on?'on':'',isToday?'today':'',(!on&&!fut&&!isToday)?'miss':'',fut?'fut':''].filter(Boolean).join(' ');
+    return `<div class="c ${cls}" ${(!fut&&!fin)?`data-act="chalDay" data-id="${c.id}" data-k="${k}"`:`title="Not yet"`}>${on?'✓':(i+1)}</div>`;
+  }).join('');
+  const startLbl=chalStart(c).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return `<div class="card">
+    <div class="row"><div style="min-width:0">
+      <div class="caps">${fin?'Finished':idx<0?'Starts '+startLbl:'In progress'}</div>
+      <h2 dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name||'Challenge')}</h2>
+      ${c.goalTitle?`<div class="tiny muted" dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.goalTitle)}</div>`:''}
+    </div>
+    <button class="chip" data-act="chalEdit" data-id="${c.id}" style="padding:8px 12px" aria-label="Edit challenge">✎</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row"><span class="tiny muted"><b>${done}</b> of ${n} days</span><span class="tiny muted">Streak <b>${st}</b></span><span class="tiny muted"><b>${left}</b> left</span></div>
+    <div class="cgrid">${cells}</div>
+    ${fin?`<div class="note" style="margin-top:12px">${n} days done. That run is yours.</div>`
+      :`<div style="margin-top:14px"><button class="btn" data-act="chalMark" data-id="${c.id}">${m[tk]?'Today is done ✓':'Mark today done'}</button></div>`}
+  </div>`;
+}
+function challengeTodayCard(){
+  const act=chals().filter(c=>!chalFinished(c)); const c=act[0];
+  if(!c) return `<div class="card tight" data-act="newChallenge" style="cursor:pointer">
+    <div class="row"><div><div class="caps">Challenges</div><h2>Start a run of days</h2>
+      <div class="tiny muted">21 days on one goal. Miss a day, the rest still counts.</div></div>
+      <div class="icon-btn">+</div></div></div>`;
+  const n=chalDays(c), done=chalDone(c), tk=todayKey(), m=chalMarks(c), st=chalStreak(c);
+  return `<div class="card">
+    <div class="row" data-act="chalAll" style="cursor:pointer"><div style="min-width:0">
+      <div class="caps">Challenge${act.length>1?' · '+(act.length-1)+' more running':''}</div>
+      <h2 dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name||'Challenge')}</h2>
+    </div><div class="tiny muted" style="flex:0 0 auto">${done}/${n}</div></div>
+    <div class="bar"><i style="width:${chalPct(c)}%"></i></div>
+    <div class="row"><span class="tiny muted">${st} day${st===1?'':'s'} in a row</span><span class="tiny muted">${chalLeft(c)} left</span></div>
+    <div style="margin-top:12px"><button class="btn" data-act="chalMark" data-id="${c.id}">${m[tk]?'Today is done ✓':'Mark today done'}</button></div>
+    <div class="tiny muted" data-act="chalAll" style="text-align:center;margin-top:10px;cursor:pointer">All challenges ›</div>
+  </div>`;
+}
+
 function refreshFreezes(){ if(S.freezes.month!==monthKey()){ S.freezes={month:monthKey(),left:2,used:[]}; } }
 
 /* ---------- moon ---------- */
@@ -604,6 +676,8 @@ function screenToday(){
     </div>
   </div>
 
+  ${challengeTodayCard()}
+
   <div class="card">
     <div class="row"><div><h2>The 3 · 6 · 9</h2><div class="tiny muted">Three taps, three times a day</div></div>
       <div class="caps"><span id="stepCount">${steps.filter(([k])=>d.steps&&d.steps[k]).length}</span>/3</div></div>
@@ -864,10 +938,31 @@ function screenProgress(){
     <div class="stat"><div class="v">${days.length}</div><div class="k">Days practised</div></div>
     <div class="stat"><div class="v">${S.freezes.left}</div><div class="k">Freezes left</div></div>
   </div></div>
+  <div class="card tight" data-act="chalAll" style="cursor:pointer;margin-bottom:14px"><div class="row">
+    <div><div class="caps">Challenges</div><h2 style="font-size:18px">${chals().length?chals().filter(c=>!chalFinished(c)).length+' running · '+chals().filter(c=>chalFinished(c)).length+' finished':'None yet'}</h2></div>
+    <div class="icon-btn">›</div></div></div>
   <div class="card"><div class="row"><div class="caps">${now.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</div>
     <button class="btn small ghost" data-act="freeze">Use a freeze</button></div>
     <div class="cal">${cells.join('')}</div>
     <div class="note" style="margin-top:12px">Two freezes a month, refilled on the first. A freeze keeps the streak alive on a day you miss.</div></div>`;
+}
+
+function screenChallenges(){
+  const list=chals();
+  const act=list.filter(c=>!chalFinished(c));
+  const fin=list.filter(c=>chalFinished(c)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  return `<button class="back" data-act="nav" data-k="today">‹ Today</button>
+  <h1>Challenges</h1><p class="sub">A run of days on one goal. A missed day never wipes the rest.</p>
+  ${act.length?act.map(c=>chalCard(c)).join('')
+    :`<div class="card"><div class="note">Nothing running. Pick one goal and give it 21 days.</div>
+      <div style="margin-top:14px"><button class="btn" data-act="newChallenge">Start a challenge</button></div></div>`}
+  ${act.length?`<button class="btn ghost" data-act="newChallenge">Start another challenge</button>`:''}
+  ${fin.length?`<div class="card" style="margin-top:14px"><div class="caps" style="margin-bottom:6px">Finished</div>
+    ${fin.map(c=>`<div class="fitem"><div class="ok">✓</div>
+      <div style="flex:1;min-width:0"><div class="label" dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name||'Challenge')}</div>
+      <div class="tiny muted">${chalDays(c)} of ${chalDays(c)} days${c.goalTitle?' · '+esc(c.goalTitle):''}</div></div>
+      <button class="chip" data-act="chalEdit" data-id="${c.id}" style="padding:6px 10px" aria-label="Edit">✎</button></div>`).join('')}
+  </div>`:''}`;
 }
 
 function screenMoon(){
@@ -891,7 +986,7 @@ function render(){
   applyTheme();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(view==='moon'&&b.dataset.nav==='today')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,moon:screenMoon};
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,vision:screenVision,progress:screenProgress,challenges:screenChallenges,moon:screenMoon};
   v.innerHTML=(map[view]||screenToday)();
   save();
 }
@@ -1009,6 +1104,28 @@ document.addEventListener('click',e=>{
   if(act==='playTrack'){ const g=goal(); const i=+t.dataset.i; if(PL.playing&&PL.current&&g.playlist[i]&&PL.current.id===g.playlist[i].id){ stopPlaylist(); render(); } else playPlaylist(g,i); return; }
   if(act==='delTrack'){ const g=goal(); const i=+t.dataset.i; const track=g.playlist[i]; if(PL.current&&track&&PL.current.id===track.id) stopPlaylist();
     g.playlist.splice(i,1); if(track) delBlob(track.id); save(); render(); return; }
+  if(act==='chalAll'){ nav('challenges'); return; }
+  if(act==='newChallenge'){ openChallengeSheet(); return; }
+  if(act==='chalEdit'){ openChallengeSheet(t.dataset.id); return; }
+  if(act==='chalMark'){ const c=chalById(t.dataset.id); if(!c) return; const k=todayKey(); const m=chalMarks(c);
+    if(m[k]) delete m[k]; else { m[k]=1; if(navigator.vibrate) navigator.vibrate(10); }
+    syncChalDay(k); save(); render(); if(m[k]&&chalFinished(c)) toast('Challenge finished'); else if(m[k]) toast('Day marked'); return; }
+  if(act==='chalDay'){ const c=chalById(t.dataset.id); if(!c) return; const k=t.dataset.k; const m=chalMarks(c);
+    if(m[k]) delete m[k]; else m[k]=1; syncChalDay(k); save(); render(); return; }
+  if(act==='cGoal'){ CH.goalId=t.dataset.id||null; document.querySelectorAll('#cGoals .chip').forEach(b=>b.classList.toggle('on',(b.dataset.id||'')===(CH.goalId||''))); return; }
+  if(act==='cDaysSet'){ const el=$('#cDays'); if(el) el.value=t.dataset.k; return; }
+  if(act==='cSave'){
+    const name=((($('#cName')||{}).value)||'').trim();
+    const days=Math.max(1,Math.min(365,parseInt((($('#cDays')||{}).value),10)||21));
+    const start=((($('#cStart')||{}).value)||todayKey());
+    const gid=CH.goalId; const g=gid?S.goals.find(x=>x.id===gid):null;
+    if(CH.id){ const c=chalById(CH.id); if(c){ c.name=name||c.name; c.days=days; c.start=start; c.goalId=gid||null; c.goalTitle=g?g.title:(c.goalTitle||''); } }
+    else { chals().push({id:'c'+Date.now(),name:name||(g?g.title:'Challenge'),days,start,goalId:gid||null,goalTitle:g?g.title:'',marks:{},createdAt:Date.now()}); }
+    save(); closeSheet(); nav('challenges'); toast(CH.id?'Challenge saved':'Challenge started'); return; }
+  if(act==='cRestart'){ const c=chalById(CH.id); if(!c) return; c.marks={}; c.start=todayKey(); save(); render(); openChallengeSheet(c.id); toast('Started over today'); return; }
+  if(act==='cDel'){ const c=chalById(CH.id); if(!c) return;
+    if(!confirm('Delete "'+(c.name||'this challenge')+'"? Its days go with it.')) return;
+    S.challenges=chals().filter(x=>x.id!==c.id); save(); closeSheet(); nav('challenges'); toast('Challenge deleted'); return; }
   if(act==='routineSheet'){ openRoutineSheet(); return; }
   if(act==='closeSheet'){ closeSheet(); return; }
 });
@@ -1103,6 +1220,34 @@ function openStepSheet(k,id,from){
       <button class="chip" data-act="stepUp">Move up</button>
       <button class="chip" data-act="stepDown">Move down</button>
       <button class="chip" data-act="stepDel">Delete</button></div>`:''}
+    <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
+}
+let CH={id:null,goalId:null};
+function openChallengeSheet(id){
+  const c=id?chalById(id):null;
+  CH={id:c?c.id:null,goalId:c?c.goalId:((goal()||{}).id||null)};
+  const days=c?chalDays(c):21;
+  const chips=[{id:'',label:'No goal'}].concat((S.goals||[]).map(g=>({id:g.id,label:g.title})))
+    .map(o=>`<button class="chip ${(o.id||'')===(CH.goalId||'')?'on':''}" data-act="cGoal" data-id="${o.id}">${esc(o.label).slice(0,26)}</button>`).join('');
+  openSheet(`<h2>${c?'Edit challenge':'New challenge'}</h2>
+    <p class="sub">${c?'Change the name, the length, or start the run again.':'A run of days on one goal.'}</p>
+    <div class="caps">Name</div>
+    <input class="field" id="cName" dir="auto" autocorrect="off" spellcheck="false" placeholder="21 days of ..." value="${c?esc(c.name):((goal()||{}).title?esc(goal().title):'')}">
+    <div style="height:12px"></div>
+    <div class="caps">Goal</div>
+    <div class="chip-row" id="cGoals" style="margin-top:8px">${chips}</div>
+    <div style="height:12px"></div>
+    <div class="caps">Days</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      <input class="field" id="cDays" type="number" inputmode="numeric" min="1" max="365" value="${days}" style="width:92px;padding:11px 12px">
+      ${[7,21,30,90].map(d=>`<button class="chip" data-act="cDaysSet" data-k="${d}">${d}</button>`).join('')}
+    </div>
+    <div style="height:12px"></div>
+    <div class="caps">Start date</div>
+    <input class="field" id="cStart" type="date" value="${c?esc(c.start):todayKey()}" style="margin-top:8px">
+    <div style="height:16px"></div>
+    <button class="btn" data-act="cSave">${c?'Save':'Start'}</button>
+    ${c?`<div class="chip-row" style="margin-top:12px"><button class="chip" data-act="cRestart">Start over today</button><button class="chip" data-act="cDel">Delete</button></div>`:''}
     <div style="height:10px"></div><button class="btn ghost" data-act="closeSheet">Cancel</button>`);
 }
 function openRoutineSheet(){
