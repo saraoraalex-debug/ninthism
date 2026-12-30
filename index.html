@@ -244,6 +244,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:25px;letter-spacing:.012em
   background:radial-gradient(circle at 40% 32%, #4a413c, #1b1714 78%);box-shadow:0 0 0 1.5px rgba(255,255,255,.75), 0 2px 3px rgba(60,40,35,.25)}
 .planner-page .crease{position:absolute;left:0;right:0;top:50%;bottom:auto;height:1px;margin-top:-.5px;width:auto;background:linear-gradient(90deg,transparent,rgba(120,90,70,.14) 12%,rgba(120,90,70,.14) 88%,transparent);z-index:1;pointer-events:none}
 .wheel{position:relative;width:100%;aspect-ratio:1;margin:0 auto;color:var(--accent)}
+.wheel-card{background-image:radial-gradient(circle at 1px 1px, rgba(120,90,70,.06) 1px, transparent 0);background-size:5px 5px}
 .wheel .wring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wheel .wcentre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;
   border:1px solid rgba(120,90,70,.16);background:rgba(255,255,255,.82);box-shadow:0 10px 26px -16px rgba(90,40,40,.55);
@@ -1627,9 +1628,9 @@ function wheelBlock(){
     return `<button class="wslot${has?'':' empty'}" data-act="wSlot" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${has?`<span class="wimg">${o.img?`<img data-wimg="${i}" alt="">`:'+'}</span><span class="wcap">${esc(o.t||'')}</span>`:'+'}</button>`;
   }).join('');
   const filled=Array.from({length:12},(_,i)=>wslotData(i)).filter(o=>(o.t&&o.t.trim())||o.img).length;
-  return `<div class="card" style="padding:20px 8px 16px">
+  return `<div class="card wheel-card" style="padding:20px 8px 16px">
     <div class="wheel">
-      <svg class="wring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29.5" fill="none" stroke="currentColor" stroke-width=".4" stroke-dasharray="1.1 2.6" opacity=".5"/><circle cx="50" cy="50" r="33.5" fill="none" stroke="currentColor" stroke-width=".15" opacity=".28"/></svg>
+      <svg class="wring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29.5" fill="none" stroke="currentColor" stroke-width=".4" stroke-dasharray="1.1 2.6" opacity=".5"/><circle cx="50" cy="50" r="33.5" fill="none" stroke="currentColor" stroke-width=".15" opacity=".28"/><circle cx="59.71" cy="13.78" r=".45" fill="currentColor" opacity=".4"/><circle cx="76.52" cy="23.48" r=".45" fill="currentColor" opacity=".4"/><circle cx="86.22" cy="40.29" r=".45" fill="currentColor" opacity=".4"/><circle cx="86.22" cy="59.71" r=".45" fill="currentColor" opacity=".4"/><circle cx="76.52" cy="76.52" r=".45" fill="currentColor" opacity=".4"/><circle cx="59.71" cy="86.22" r=".45" fill="currentColor" opacity=".4"/><circle cx="40.29" cy="86.22" r=".45" fill="currentColor" opacity=".4"/><circle cx="23.48" cy="76.52" r=".45" fill="currentColor" opacity=".4"/><circle cx="13.78" cy="59.71" r=".45" fill="currentColor" opacity=".4"/><circle cx="13.78" cy="40.29" r=".45" fill="currentColor" opacity=".4"/><circle cx="23.48" cy="23.48" r=".45" fill="currentColor" opacity=".4"/><circle cx="40.29" cy="13.78" r=".45" fill="currentColor" opacity=".4"/></svg>
       <button class="wcentre" data-act="wCentre"><span>${S.focus.centre?esc(S.focus.centre):'Your affirmation here'}</span></button>
       ${cells}
     </div>
