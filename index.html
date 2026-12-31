@@ -3145,6 +3145,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     (S.already||[]).forEach(function(a){ add('Already done','Already done',a.text,'',dstr(a.createdAt),'goals',''); });
     (S.instant||[]).forEach(function(a){ add('Instant manifestation','Instant manifestation',a.text,'',dstr(a.createdAt),'goals',''); });
     (S.affs||[]).forEach(function(a){ add('Affirmations','Affirmation',a,'','','affs',''); });
+    (S.angels||[]).forEach(function(a){ add('Angel numbers','Angel number',a.num,(a.note||''),dstr(a.at),'angels',''); });
     (S.vision||[]).forEach(function(v){ add('Vision','Vision note',v.title||v.body,v.title?v.body:'',dstr(v.date),'vision',''); });
     (S.letters||[]).forEach(function(l){ if(!l.sealed) add('Letters','Letter you opened',l.body,'',l.openOn||'','letters',''); });
     return out;
@@ -3155,7 +3156,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var n=ROWS.length;
     if(!n) return '<div class="card"><div class="note">Nothing written yet. When you add a goal, a sign or a line in your journal, it shows up here.</div></div>';
     return '<div class="card"><div class="caps">What it looks through</div>'
-      +'<div class="note" style="margin-top:8px">'+n+' things you have written: goals and their affirmations, the proof wall, signs, what I want, letting go, journal entries, your morning and night answers, already done, instant manifestation, affirmations and vision notes.</div>'
+      +'<div class="note" style="margin-top:8px">'+n+' things you have written: goals and their affirmations, the proof wall, signs, what I want, letting go, journal entries, your morning and night answers, already done, instant manifestation, affirmations, vision notes and angel numbers.</div>'
       +'<div class="tiny muted" style="margin-top:10px">Letters you have sealed stay closed until their day. They are not searched.</div></div>';
   }
   function resultsHtml(q){
