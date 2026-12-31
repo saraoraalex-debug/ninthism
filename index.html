@@ -3392,7 +3392,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     if(document.getElementById('angCss')) return;
     var st=document.createElement('style'); st.id='angCss';
     st.textContent=[
-      '.ang{position:relative;margin:-6px -18px 0;padding:22px 18px 48px;border-radius:0 0 30px 30px;overflow:hidden;color:#efe6ff;',
+      '.ang{position:relative;margin:-6px -18px 0;padding:22px 18px 48px;border-radius:0 0 30px 30px;overflow:clip;color:#efe6ff;',
       'background:radial-gradient(120% 60% at 50% -12%, rgba(255,238,214,.30), transparent 62%),',
       'radial-gradient(90% 52% at 10% 6%, rgba(158,120,255,.38), transparent 66%),',
       'radial-gradient(85% 50% at 92% 24%, rgba(255,150,190,.30), transparent 66%),',
@@ -3498,6 +3498,75 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       save(); render(); return;
     }
   },true);
+})();
+</script><script>/*BACKBTN*/(function(){
+  var ROOTS={today:1,goals:1,sound:1,journals:1,methods:1,progress:1,letters:1};
+  var PARENT={goal:'goals',proof:'goals',wants:'goals',surrender:'goals',steady:'goals',angels:'goals',remind:'goals',data:'today',search:'today',affs:'goals',set:'affs',method:'methods',journal:'journals',letter:'letters',vision:'journals',board:'today',planner:'today',bingo:'today',challenges:'today',gratitude:'today',moon:'today'};
+  var stack=[], goingBack=false;
+  function cur(){ try{ return (typeof view!=='undefined'&&view)?view:'today'; }catch(e){ return 'today'; } }
+  function css(){
+    if(document.getElementById('backCss')) return;
+    var st=document.createElement('style'); st.id='backCss';
+    st.textContent=[
+      '.backbar{position:sticky;top:8px;z-index:46;margin:0 0 14px;display:flex;pointer-events:none}',
+      '.backbtn{pointer-events:auto;font-family:inherit;cursor:pointer;border-radius:999px;padding:9px 15px;',
+      'font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:rgba(255,249,244,.9);',
+      'border:1px solid rgba(140,90,70,.2);color:#6b4436;backdrop-filter:blur(10px);',
+      'box-shadow:0 8px 22px rgba(120,80,60,.14)}',
+      '.ang .backbar{margin:0 0 10px}',
+      '.ang .backbtn{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.3);color:#fff6e6;',
+      'box-shadow:0 0 24px rgba(255,220,180,.22),inset 0 0 20px rgba(255,236,200,.10)}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+  function wrapNav(){
+    if(window.__backNavWrapped) return;
+    var orig=window.nav;
+    if(typeof orig!=='function') return;
+    window.__backNavWrapped=true;
+    window.nav=function(v){
+      try{
+        var c=cur();
+        if(!goingBack && c && v && c!==v && !ROOTS[c]){ stack.push(c); if(stack.length>20) stack.shift(); }
+      }catch(e){}
+      goingBack=false;
+      return orig.apply(this,arguments);
+    };
+  }
+  function goBack(){
+    var c=cur(), target=null;
+    while(stack.length){ var t=stack.pop(); if(t&&t!==c){ target=t; break; } }
+    if(!target) target=PARENT[c]||'today';
+    goingBack=true;
+    nav(target);
+  }
+  window.ninthismBack=goBack;
+  function paint(){
+    try{
+      var v=document.getElementById('view'); if(!v) return;
+      var inner=!ROOTS[cur()];
+      var existing=document.getElementById('backBar');
+      if(!inner){ if(existing) existing.remove(); return; }
+      var host=v.querySelector('.ang')||v;
+      if(existing && existing.parentNode===host && host.firstChild===existing) return;
+      if(existing) existing.remove();
+      var bar=document.createElement('div'); bar.id='backBar'; bar.className='backbar';
+      var b=document.createElement('button'); b.type='button'; b.className='backbtn';
+      b.setAttribute('data-act','goBack'); b.textContent='\u2039 Back';
+      bar.appendChild(b);
+      host.insertBefore(bar,host.firstChild);
+    }catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="goBack"]'):null;
+    if(!b) return; e.preventDefault(); e.stopPropagation(); goBack();
+  },true);
+  function boot(){
+    css(); wrapNav(); paint();
+    try{ var v=document.getElementById('view'); if(v) new MutationObserver(paint).observe(v,{childList:true,subtree:false}); }catch(e){}
+    setInterval(function(){ wrapNav(); paint(); },1200);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script></body>
 </html>
