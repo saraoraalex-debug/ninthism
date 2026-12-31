@@ -4195,6 +4195,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
       var p=n.parentElement; if(!p) return 2;
       try{ if(p.closest(SKIP)) return 2; }catch(e){}
+      if(n.__en!==undefined) return 1;
       if(!n.nodeValue||!n.nodeValue.trim()) return 2;
       if(!/[A-Za-z]/.test(n.nodeValue)) return 2;
       return 1;
