@@ -4202,23 +4202,28 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var a=[]; while(w.nextNode()) a.push(w.currentNode); return a;
   }
   function translateAll(){
-    if(!dict()) return;
+    var L=lang();
     nodes(document.body).forEach(function(n){
-      var t=n.nodeValue, nt=t;
-      var p=n.parentElement;
-      var auto=false;
-      try{ auto=!!(p&&p.closest('[dir=auto]')); }catch(e){}
-      if(auto){ var k=t.trim(); var d=dict(); nt=t;
-        if(d&&d[k]!==undefined){ nt=t.replace(k,d[k]); }
-        else { for(var ri=0;ri<RULES.length;ri++){ var mm=k.match(RULES[ri][0]); if(mm&&RULES[ri][1]){ nt=t.replace(k,RULES[ri][1](mm)); break; } } } }
-      else { nt=tr(t); }
-      if(nt!==t) n.nodeValue=nt;
+      if(n.__en===undefined) n.__en=n.nodeValue;
+      var t=n.__en, nt=t;
+      if(L!=='en'&&dict()){
+        var p=n.parentElement, auto=false;
+        try{ auto=!!(p&&p.closest('[dir=auto]')); }catch(e){}
+        if(auto){ var k=t.trim(); var d=dict();
+          if(d&&d[k]!==undefined){ nt=t.replace(k,d[k]); }
+          else { for(var ri=0;ri<RULES.length;ri++){ var mm=k.match(RULES[ri][0]); if(mm&&RULES[ri][1]){ nt=t.replace(k,RULES[ri][1](mm)); break; } } }
+        } else { nt=tr(t); }
+      }
+      if(nt!==n.nodeValue) n.nodeValue=nt;
     });
     document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(el){
       ['placeholder','title','aria-label'].forEach(function(a){
         var v=el.getAttribute(a); if(!v) return;
-        try{ if(el.matches(SKIP)&&a!=='placeholder') return; }catch(e){}
-        var nt=tr(v); if(nt!==v) el.setAttribute(a,nt);
+        var key='__en_'+a;
+        if(el[key]===undefined) el[key]=v;
+        var base=el[key], out=base;
+        if(L!=='en'&&dict()){ try{ if(!(el.matches(SKIP)&&a!=='placeholder')) out=tr(base); }catch(e){} }
+        if(out!==v) el.setAttribute(a,out);
       });
     });
   }
