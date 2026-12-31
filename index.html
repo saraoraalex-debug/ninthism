@@ -3468,6 +3468,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     ].join('');
     document.head.appendChild(st);
   }
+  window.__angCss=css;
   window.screenAngels=function(){
     css();
     var L=list();
@@ -3605,6 +3606,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script><script>/*TEN1*/(function(){
+  function ensureCss(){ try{ if(typeof window.__angCss==='function') window.__angCss(); }catch(e){} }
   function dayKey(ms){ var d=new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function since(days){ var a=[]; for(var i=0;i<days;i++){ a.push(dayKey(Date.now()-i*86400000)); } return a; }
   function list(x){ return Array.isArray(x)?x:[]; }
@@ -3633,6 +3635,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     return {reps:reps,practised:practised,best:best,open:open.length,done:done.length,topGoal:topGoal,topSign:topSign,topNum:topNum,signCount:signCount,numCount:numCount,journals:journals,daily:daily,letgo:letgo.length,released:released,proof:proof.length};
   }
   window.screenPatterns=function(){
+    ensureCss();
     var s=stats();
     var rows=[];
     rows.push(['Days you practised', words(s.practised)+' of 30']);
@@ -3663,6 +3666,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     return out;
   }
   window.screenMood=function(){
+    ensureCss();
     var all=moodVals();
     var withP=all.filter(function(x){return x.reps>0;}), without=all.filter(function(x){return x.reps===0;});
     function avg(a){ return a.length? a.reduce(function(t,x){return t+x.v;},0)/a.length : 0; }
@@ -3703,6 +3707,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   }
   function revFor(k,t){ var r=list(S.revisions).filter(function(x){ return x.day===k&&x.original===t; })[0]; return r?r.rewritten:null; }
   window.screenRevision=function(){
+    ensureCss();
     var k=todayKey(), lines=todayLines();
     var rows=lines.length? lines.map(function(l,i){
       var rw=revFor(k,l.t);
@@ -3718,6 +3723,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       +rows+'</div>';
   };
   window.openRevisionSheet=function(i){
+    ensureCss();
     var lines=todayLines(), l=lines[i]; if(!l) return;
     openSheet('<div class="ang-sheet"><h2>Rewrite it</h2><p class="sub">As you wish it had gone. One line is enough.</p>'
       +'<div class="a-field" style="margin-top:12px;opacity:.6;font-size:13px" dir="auto">'+esc(l.t)+'</div>'
@@ -3749,6 +3755,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     'Say thank you for something that has not arrived yet.'
   ];
   window.openPromptSheet=function(){
+    ensureCss();
     var p=PROMPTS[Math.floor(Math.random()*PROMPTS.length)];
     openSheet('<div class="ang-sheet"><h2>Pull a prompt</h2><p class="sub">Write from it, or pull another.</p>'
       +'<div class="a-card" style="margin-top:14px"><div class="a-mean" style="font-size:17px">'+esc(p)+'</div></div>'
