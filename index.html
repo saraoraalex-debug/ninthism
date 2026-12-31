@@ -4174,7 +4174,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   function tokenize(){
     if(TOKENS) return TOKENS;
     var d=dict()||{}; var map={};
-    ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'].forEach(function(k){ if(d[k]) map[k]=d[k]; });
+    ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December','Jan','Feb','Mar','Apr','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(k){ if(d[k]) map[k]=d[k]; });
     TOKENS=map; return map;
   }
   function tokenPass(s){
