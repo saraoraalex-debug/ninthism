@@ -2165,7 +2165,7 @@ function render(){
   applyTheme();
   document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'));
   document.body.classList.toggle('wide', view==='board');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')||(view==='angels'&&b.dataset.nav==='goals')));
   const v=$('#view');
   const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''}),remind:(typeof screenRemind==='function'?screenRemind:function(){return ''}),angels:(typeof screenAngels==='function'?screenAngels:function(){return ''})};/*SAFEMAP*/
   v.innerHTML=(map[view]||screenToday)();
@@ -3441,7 +3441,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var L=list();
     var counts={}, top=null;
     L.forEach(function(e){ counts[e.num]=(counts[e.num]||0)+1; });
-    Object.keys(counts).forEach(function(k){ if(!top||counts[k]>counts[top]) top=k; });
+    Object.keys(counts).forEach(function(k){ if(counts[k]>=2&&(!top||counts[k]>counts[top])) top=k; });
     var newest=L[0];
     var head='<div class="a-caps">A section of its own</div><h1>Angel numbers</h1>'
       +'<div class="a-sub">The numbers that follow you. Keep the ones you see, and read what they say.</div>';
@@ -3497,25 +3497,6 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       save(); render(); return;
     }
   },true);
-  function chip(){
-    try{
-      if(typeof view!=='undefined' && view!=='goals') return;
-      var v=document.getElementById('view'); if(!v) return;
-      if(document.getElementById('angChip')) return;
-      var w=v.querySelector('button[data-k="wants"]');
-      if(!w||!w.parentNode) return;
-      var b=document.createElement('button');
-      b.className=w.className; b.id='angChip'; b.type='button';
-      b.setAttribute('data-act','nav'); b.setAttribute('data-k','angels');
-      b.textContent='Angel numbers';
-      w.parentNode.insertBefore(b,w.nextSibling);
-    }catch(e){}
-  }
-  document.addEventListener('DOMContentLoaded',function(){
-    try{ var v=document.getElementById('view'); if(v) new MutationObserver(chip).observe(v,{childList:true}); }catch(e){}
-    chip();
-  });
-  setTimeout(chip,600); setTimeout(chip,1600);
 })();
 </script></body>
 </html>
