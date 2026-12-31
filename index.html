@@ -4144,7 +4144,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   var SKIP='textarea,input,script,style,.a-field,.user-text,#langPill';
   function lang(){ try{ return localStorage.getItem('ninthism-lang')||'en'; }catch(e){ return 'en'; } }
   function dict(){ return DICT[lang()]||null; }
-  var RULES=[
+  var AR_RULES=[
     [/^(\d+)% lit \u00b7 new moon (\d+) (\S+) \u00b7 full moon (\d+) (\S+)$/, function(m){ return m[1]+'% \u0645\u0636\u064a\u0621 \u00b7 \u0642\u0645\u0631 \u062c\u062f\u064a\u062f '+m[2]+' '+m[3]+' \u00b7 \u0642\u0645\u0631 \u0645\u0643\u062a\u0645\u0644 '+m[4]+' '+m[5]; }],
     [/^(\d+) intention[s]? open$/, function(m){ return m[1]+' \u0646\u064a\u0629 \u0645\u0641\u062a\u0648\u062d\u0629'; }],
     [/^(\d+) goals? \u00b7 (\d+) on the proof wall \u00b7 (\d+) signs \u00b7 (\d+) what I want \u00b7 (\d+) letting go$/, function(m){ return m[1]+' \u0647\u062f\u0641 \u00b7 '+m[2]+' \u0639\u0644\u0649 \u062d\u0627\u0626\u0637 \u0627\u0644\u062f\u0644\u064a\u0644 \u00b7 '+m[3]+' \u0625\u0634\u0627\u0631\u0629 \u00b7 '+m[4]+' \u0645\u0627 \u0623\u0631\u064a\u062f \u00b7 '+m[5]+' \u062a\u0631\u0643'; }],
@@ -4170,6 +4170,27 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     [/^(\d+) days? from today$/, function(m){ return m[1]+' \u064a\u0648\u0645 \u0645\u0646 \u0627\u0644\u064a\u0648\u0645'; }],
     [/^(\d+) days? ago$/, function(m){ return '\u0642\u0628\u0644 '+m[1]+' \u064a\u0648\u0645'; }]
   ];
+  var FR_RULES=[
+    [/^(\d+)% lit \u00b7 new moon (\d+) (\S+) \u00b7 full moon (\d+) (\S+)$/, function(m){ return m[1]+' % \u00e9clair\u00e9 \u00b7 nouvelle lune '+m[2]+' '+m[3]+' \u00b7 pleine lune '+m[4]+' '+m[5]; }],
+    [/^(\d+) goals? \u00b7 (\d+) on the proof wall \u00b7 (\d+) signs \u00b7 (\d+) what I want \u00b7 (\d+) letting go$/, function(m){ return m[1]+' objectif \u00b7 '+m[2]+' sur le mur des preuves \u00b7 '+m[3]+' signes \u00b7 '+m[4]+' ce que je veux \u00b7 '+m[5]+' l\u00e2ch\u00e9'; }],
+    [/^(\d+) numbers? kept \u00b7 the one that follows you is (\d+) \((\d+)\u00d7\)$/, function(m){ return m[1]+' nombre gard\u00e9 \u00b7 celui qui te suit est '+m[2]+' ('+m[3]+'\u00d7)'; }],
+    [/^(\d+) intention[s]? open$/, function(m){ return m[1]+' intention ouverte'; }],
+    [/^(\d+) taps$/, function(m){ return m[1]+' touches'; }],
+    [/^(\d+) pages?$/, function(m){ return m[1]+' page'; }],
+    [/^(\d+) of (\d+) today \u00b7 day (.+)$/, function(m){ return m[1]+' sur '+m[2]+' aujourd\u2019hui \u00b7 jour '+m[3]; }],
+    [/^(\d+) of (\d+) today$/, function(m){ return m[1]+' sur '+m[2]+' aujourd\u2019hui'; }],
+    [/^(\d+) of (\d+) done$/, function(m){ return m[1]+' sur '+m[2]+' faits'; }],
+    [/^(\d+) of (\d+) written$/, function(m){ return m[1]+' sur '+m[2]+' \u00e9crits'; }],
+    [/^(\d+) of (\d+)$/, function(m){ return m[1]+' sur '+m[2]; }],
+    [/^(\d+) \u00b7 (.*)$/, function(m){ return m[1]+' \u00b7 '+tr(m[2]); }],
+    [/^(\d+) released$/, function(m){ return m[1]+' l\u00e2ch\u00e9'; }],
+    [/^(\d+) days? from today$/, function(m){ return m[1]+' jours \u00e0 partir d\u2019aujourd\u2019hui'; }],
+    [/^(\d+) days? ago$/, function(m){ return 'il y a '+m[1]+' jours'; }],
+    [/^You wrote this about (\d+) months? ago\.$/, function(m){ return 'Tu as \u00e9crit ceci il y a environ '+m[1]+' mois.'; }],
+    [/^([A-Z][a-z]{2}) (\d+), (\d+:\d+) ([ap])\.m\.$/, function(m){ var mm=tokenPass(m[1]); return m[2]+' '+mm+', '+m[3]; }],
+    [/^(\d+)s$/, function(m){ return m[1]+' s'; }]
+  ];
+  var RULES={ar:AR_RULES,fr:FR_RULES};
   var TOKENS=null;
   function tokenize(){
     if(TOKENS) return TOKENS;
@@ -4187,7 +4208,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     var k=s.trim(); if(!k) return s;
     var v=d[k];
     if(v!==undefined) return s.replace(k,v);
-    for(var i=0;i<RULES.length;i++){ var m=k.match(RULES[i][0]); if(m&&RULES[i][1]) return s.replace(k,RULES[i][1](m)); }
+    var RL=RULES[lang()]||[]; for(var i=0;i<RL.length;i++){ var m=k.match(RL[i][0]); if(m&&RL[i][1]) return s.replace(k,RL[i][1](m)); }
     if(/^[A-Za-z0-9 ,.'\u00b7-]+$/.test(k)) return s.replace(k, tokenPass(k));
     return s;
   }
@@ -4212,7 +4233,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
         try{ auto=!!(p&&p.closest('[dir=auto]')); }catch(e){}
         if(auto){ var k=t.trim(); var d=dict();
           if(d&&d[k]!==undefined){ nt=t.replace(k,d[k]); }
-          else { for(var ri=0;ri<RULES.length;ri++){ var mm=k.match(RULES[ri][0]); if(mm&&RULES[ri][1]){ nt=t.replace(k,RULES[ri][1](mm)); break; } } }
+          else { var RL2=RULES[L]||[]; for(var ri=0;ri<RL2.length;ri++){ var mm=k.match(RL2[ri][0]); if(mm&&RL2[ri][1]){ nt=t.replace(k,RL2[ri][1](mm)); break; } } }
         } else { nt=tr(t); }
       }
       if(nt!==n.nodeValue) n.nodeValue=nt;
