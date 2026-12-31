@@ -3341,7 +3341,10 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       var v=document.getElementById('view'); if(!v) return;
       if(document.getElementById('remindCard')) return;
       var w=document.createElement('div'); w.innerHTML=card();
-      var el=w.firstElementChild; if(el&&v.firstChild) v.insertBefore(el,v.firstChild); else if(el) v.appendChild(el);
+      var el=w.firstElementChild; if(!el) return;
+      var sub=v.querySelector('p.sub')||v.querySelector('h1');
+      if(sub&&sub.parentNode===v) v.insertBefore(el,sub.nextSibling);
+      else if(v.firstChild) v.insertBefore(el,v.firstChild); else v.appendChild(el);
     }catch(e){}
   }
   document.addEventListener('DOMContentLoaded',function(){
