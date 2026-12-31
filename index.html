@@ -3983,7 +3983,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       +'<div id="diLine" style="font-size:17px;line-height:1.6;max-width:22ch;min-height:64px">'+GUID[0].t+'</div>'
       +'<div style="width:170px;height:170px;border-radius:50%;margin:26px 0;border:1px solid rgba(255,236,200,.35);position:relative;overflow:hidden">'
       +'<div id="diFill" style="position:absolute;inset:0;background:radial-gradient(circle,rgba(255,236,200,.45),rgba(255,236,200,.06) 70%);transform:scale(.2);transition:transform 1s linear"></div></div>'
-      +'<button class="a-chip" data-act="diStop" style="padding:12px 22px">End</button>';
+      +'<button data-act="diStop" style="font-family:inherit;cursor:pointer;border-radius:999px;padding:12px 26px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;background:rgba(255,255,255,.08);border:1px solid rgba(255,236,200,.4);color:#fff6e6">End</button>';
     document.body.appendChild(wrap);
     bell(528);
     var fill=wrap.querySelector('#diFill');
@@ -4044,6 +4044,91 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     if(act==='voDel'){ del(b.dataset.id).then(function(){ paintVoice(); toast('Removed'); }); return; }
     if(act==='diStart'){ startDeep(+b.dataset.m||5); return; }
     if(act==='diStop'){ stopDeep(false); return; }
+  },true);
+  document.addEventListener('DOMContentLoaded',function(){
+    try{ var v=document.getElementById('view'); if(v) new MutationObserver(decorate).observe(v,{childList:true}); }catch(e){}
+    decorate();
+  });
+  setTimeout(decorate,500); setTimeout(decorate,1500);
+})();
+</script><script>/*TEN3*/(function(){
+  function ensureCss(){ try{ if(typeof window.__angCss==='function') window.__angCss(); }catch(e){} }
+  function curGoal(){
+    try{
+      if(typeof goal==='function'){ var g=goal(); if(g) return g; }
+    }catch(e){}
+    var a=(S.goals||[]).filter(function(x){ return x.id===S.activeGoal; })[0];
+    return a||(S.goals||[])[0]||null;
+  }
+  function daysTo(dateStr){
+    if(!dateStr) return null;
+    var t=new Date(dateStr+'T00:00:00').getTime();
+    if(isNaN(t)) return null;
+    return Math.ceil((t-Date.now())/86400000);
+  }
+  function cardHtml(g){
+    var fs=String(g.futureSelf||'').trim();
+    var days=daysTo(g.arriveAt);
+    var step=g.step||{};
+    var count = days===null? '' : (days>1? (days+' days from today') : (days===0? 'Today' : (Math.abs(days)+' days ago')));
+    return '<div class="card tight" id="goalExtra" style="margin:14px 0">'
+      +'<div class="caps">The version of you who has this</div>'
+      +(fs? '<div class="note" style="margin-top:8px;white-space:pre-wrap" dir="auto">'+esc(fs)+'</div>'
+           : '<div class="tiny muted" style="margin-top:8px">How she wakes, what she wears, how she answers the phone.</div>')
+      +'<div style="margin-top:10px"><button class="btn small ghost" data-act="fsEdit">'+(fs?'Edit it':'Write it')+'</button></div>'
+      +'<div class="caps" style="margin-top:18px">The date it arrives</div>'
+      +'<div class="row" style="gap:8px;margin-top:8px;align-items:center">'
+      +'<input class="field" type="date" id="gaDate" value="'+esc(g.arriveAt||'')+'" style="flex:1">'
+      +(count?'<div class="tiny muted">'+esc(count)+'</div>':'')+'</div>'
+      +'<div class="caps" style="margin-top:18px">One small step this week</div>'
+      +(step.text? ('<div style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><div style="flex:1;font-size:15px;'+(step.done?'opacity:.5;text-decoration:line-through':'')+'" dir="auto">'+esc(step.text)+'</div>'
+          +'<button class="btn small ghost" data-act="gaStepTick" style="padding:5px 10px">'+(step.done?'Done':'Tick')+'</button>'
+          +'<button class="btn small ghost" data-act="gaStepClear" style="padding:5px 10px">×</button></div>')
+        : ('<div class="row" style="gap:8px;margin-top:8px"><input class="field" id="gaStep" placeholder="The one thing you can actually do" dir="auto" autocorrect="off" spellcheck="false" style="flex:1">'
+          +'<button class="btn small" data-act="gaStepSave">Keep</button></div>'))
+      +'</div>';
+  }
+  function decorate(){
+    try{
+      var v=document.getElementById('view'); if(!v) return;
+      var cur=(typeof view!=='undefined')?view:'';
+      if(cur!=='goal') return;
+      if(document.getElementById('goalExtra')) return;
+      var g=curGoal(); if(!g) return;
+      var w=document.createElement('div'); w.innerHTML=cardHtml(g);
+      var el=w.firstElementChild;
+      var sub=v.querySelector('p.sub')||v.querySelector('h1');
+      if(sub&&sub.parentNode===v) v.insertBefore(el,sub.nextSibling); else v.insertBefore(el,v.firstChild);
+      var d=document.getElementById('gaDate');
+      if(d) d.addEventListener('change',function(){
+        var g2=curGoal(); if(!g2) return;
+        g2.arriveAt=d.value||''; save(); render(); toast(g2.arriveAt?'Date kept':'Date removed');
+      });
+    }catch(e){}
+  }
+  window.openFutureSelfSheet=function(){
+    ensureCss();
+    var g=curGoal(); if(!g) return;
+    openSheet('<div class="ang-sheet"><h2>The version of you who has this</h2><p class="sub">Write her plainly. This is a page you will read back.</p>'
+      +'<div style="margin-top:12px"><textarea class="a-field" id="fsText" dir="auto" autocorrect="off" spellcheck="false" style="min-height:160px" placeholder="She wakes at\u2026">'+esc(g.futureSelf||'')+'</textarea></div>'
+      +'<button class="a-save" data-act="fsSave">Keep this page</button></div>');
+  };
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="fsEdit"],[data-act="fsSave"],[data-act="gaStepSave"],[data-act="gaStepTick"],[data-act="gaStepClear"]'):null;
+    if(!b) return; e.preventDefault(); e.stopPropagation();
+    var act=b.dataset.act, g=curGoal(); if(!g) return;
+    if(act==='fsEdit'){ openFutureSelfSheet(); return; }
+    if(act==='fsSave'){
+      var t=document.getElementById('fsText'); var txt=(t&&t.value||'').trim();
+      g.futureSelf=txt; save(); closeSheet(); render(); toast(txt?'Kept':'Cleared'); return;
+    }
+    if(act==='gaStepSave'){
+      var s=document.getElementById('gaStep'); var txt2=(s&&s.value||'').trim();
+      if(!txt2){ toast('Write the step first'); return; }
+      g.step={text:txt2,done:false,at:Date.now()}; save(); render(); toast('One small step'); return;
+    }
+    if(act==='gaStepTick'){ if(g.step){ g.step.done=!g.step.done; save(); render(); if(g.step.done) toast('Done'); } return; }
+    if(act==='gaStepClear'){ g.step=null; save(); render(); return; }
   },true);
   document.addEventListener('DOMContentLoaded',function(){
     try{ var v=document.getElementById('view'); if(v) new MutationObserver(decorate).observe(v,{childList:true}); }catch(e){}
