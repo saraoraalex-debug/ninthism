@@ -1268,7 +1268,7 @@ function gratDaysList(){
 }
 function openGratDay(k){
   const a=gratDay(k);
-  const lbl=new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const lbl=dayLabel(k);
   openSheet(`<h2>${lbl}</h2><p class="sub">Three things from that day.</p>
     ${[0,1,2].map(i=>`<input class="field" id="gd${i}" dir="auto" autocorrect="off" spellcheck="false" placeholder="${['One thing','Someone','One small thing'][i]}" value="${esc(a[i]||'')}">`).join('<div style="height:8px"></div>')}
     <div style="height:14px"></div><button class="btn" data-act="gratSave" data-k="${k}">Save</button>
@@ -1566,7 +1566,7 @@ let JDAY=null;
 let LETTER=null;
 function jkey(){ return JDAY||todayKey(); }
 function jtext(k){ const j=S.journal||{}; return j[k]||''; }
-function jlbl(k){ return new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }
+function jlbl(k){ return dayLabel(k); }
 function jshift(k,n){ const d=new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); const x=d.toLocaleDateString('en-CA'); return x>todayKey()?todayKey():x; }
 function jdays(){ const j=S.journal||{}; const t=todayKey();
   return Object.keys(j).filter(k=>k!==t&&(j[k]||'').trim()).sort().reverse().slice(0,60); }
@@ -1805,7 +1805,7 @@ const METHODS=[
 let METH='m55';
 function methData(id){ S.methods=S.methods||{}; const m=S.methods[id]||(S.methods[id]={aff:'',start:'',counts:{}}); if(!m.counts) m.counts={}; return m; }
 function methAff(id){ const m=methData(id); if(!m.aff){ const g=goal(); m.aff=(g&&g.affirmation)||''; } return m.aff; }
-function m55Day(){ const m=methData('m55'); if(!m.start) m.start=todayKey(); const st=new Date(m.start+'T12:00:00'); const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12); return Math.floor((t-st)/864e5)+1; }
+function dayLabel(k){ try{ var d=new Date(String(k)+'T12:00:00'); if(isNaN(d.getTime())){ var p=String(k).split(/[-/. ]/).filter(Boolean); if(p.length>=3){ var a=+p[0], b=+p[1], c=+p[2]; var y=(a>31? a : (c>31? c : 2000+c)); var m=(a>31? b : b); var dd=(a>31? c : a); d=new Date(y, m-1, dd); } } if(isNaN(d.getTime())) return String(k); return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return String(k); } }/*BUGFIX*/ function m55Day(){ const m=methData('m55'); if(!m.start) m.start=todayKey(); if(isNaN(new Date(m.start+'T12:00:00').getTime())) m.start=todayKey(); const st=new Date(m.start+'T12:00:00'); const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12); return Math.floor((t-st)/864e5)+1; }
 function m369(k){ const m=methData('m369'); const c=m.counts[k||todayKey()]; return (typeof c==='object'&&c)?c:{}; }
 function methProgress(d){
   const m=methData(d.id); const k=todayKey();
