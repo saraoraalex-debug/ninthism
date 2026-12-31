@@ -3367,32 +3367,62 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     '888':'The exchange. What you gave is coming back, in its own time.',
     '999':'A closing. Let the last thing finish before the next one arrives.',
     '1010':'A door and a window. Notice what keeps appearing twice.',
-    '1111':'The wish at the centre. Say it once, clearly.',
-    '1212':'Step forward. You already know the next small thing.',
     '1234':'Order. The pieces are arranging themselves without you.',
-    '2222':'Two people, one direction. Someone is walking toward you.',
     '4444':'Foundation. Build the small thing properly.',
     '5555':'Movement. Do not stop to check who is watching.',
     '7777':'Stillness that is not stuck. Rest is part of the road.',
     '8888':'The return is larger than the giving.',
     '9999':'An ending that has already happened. You are only hearing it now.'
   };
+  var CLOCK={
+    '00:00':'The hour turning over. A day ending without you having to close it.',
+    '11:11':'The wish at the centre. Say it once, clearly.',
+    '12:12':'Step forward. You already know the next small thing.',
+    '13:13':'Say less. Let the thing happen quietly.',
+    '14:14':'A small correction. Turn one degree and keep walking.',
+    '15:15':'What you are looking for is closer than the plan says.',
+    '16:16':'Someone is thinking of you now.',
+    '17:17':'The answer arrives while you are doing something else.',
+    '18:18':'Let the day close. You did enough.',
+    '19:19':'A door you already walked through. Look back kindly.',
+    '20:20':'Two things, one direction. Stop dividing yourself.',
+    '21:21':'The wish is still valid. Nothing expired.',
+    '22:22':'Two people, one direction. Someone is walking toward you.',
+    '23:23':'Almost. The last hour before the change is the quietest.'
+  };
+  var CLOCKLIST=['00:00','11:11','12:12','13:13','14:14','15:15','16:16','17:17','18:18','19:19','20:20','21:21','22:22','23:23'];
   var QUICK=['111','222','333','444','555','777','888','999','1111','1212'];
   function list(){ if(!Array.isArray(S.angels)) S.angels=[]; return S.angels; }
-  function key(n){ return String(n||'').replace(/[^0-9]/g,''); }
+  function digits(n){ return String(n||'').replace(/[^0-9]/g,''); }
+  function canon(n){
+    var raw=String(n||'').trim();
+    var m=raw.match(/^(\d{1,2})\s*[:.\s]\s*(\d{1,2})$/);
+    if(m && m[1]===m[2]){
+      var h=parseInt(m[1],10);
+      if(h>=0&&h<=23) return (h<10?'0':'')+h+':'+(h<10?'0':'')+h;
+    }
+    var d=digits(raw);
+    if(d.length===4 && d.slice(0,2)===d.slice(2)){
+      var hh=parseInt(d.slice(0,2),10);
+      if(hh>=0&&hh<=23) return (hh<10?'0':'')+hh+':'+(hh<10?'0':'')+hh;
+    }
+    return d;
+  }
+  function key(n){ return canon(n); }
   function when(ms){
     try{ return new Date(ms).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; }
   }
   function meaningOf(n){
-    var k=key(n);
-    if(MEAN[k]) return {text:MEAN[k],own:false};
-    return {text:'This one is yours to read. Write what it meant when it appeared.',own:true};
+    var k=canon(n);
+    if(CLOCK[k]) return {text:CLOCK[k],own:false,clock:true};
+    if(MEAN[k]) return {text:MEAN[k],own:false,clock:false};
+    return {text:'This one is yours to read. Write what it meant when it appeared.',own:true,clock:false};
   }
   function css(){
     if(document.getElementById('angCss')) return;
     var st=document.createElement('style'); st.id='angCss';
     st.textContent=[
-      '.ang{position:relative;margin:-6px -18px 0;padding:22px 18px 48px;border-radius:0 0 30px 30px;overflow:clip;color:#efe6ff;',
+      '.ang{position:relative;margin:-6px -18px 0;padding:22px 18px 48px;border-radius:0 0 30px 30px;overflow:hidden;color:#efe6ff;',
       'background:radial-gradient(120% 60% at 50% -12%, rgba(255,238,214,.30), transparent 62%),',
       'radial-gradient(90% 52% at 10% 6%, rgba(158,120,255,.38), transparent 66%),',
       'radial-gradient(85% 50% at 92% 24%, rgba(255,150,190,.30), transparent 66%),',
@@ -3433,6 +3463,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       '.ang-sheet .a-numfield{font-family:var(--display);font-size:38px;text-align:center;letter-spacing:.16em;padding:10px}',
       '.ang-sheet .a-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}',
       '.ang-sheet .a-chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#f4ecff;border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer;font-family:inherit}',
+      '.ang-sheet .a-chip.a-clock{font-size:13px;padding:7px 10px;letter-spacing:.04em}',
       '.ang-sheet .a-save{width:100%;margin-top:16px;padding:15px;border-radius:16px;border:1px solid rgba(255,236,200,.45);background:rgba(255,236,200,.12);color:#fff6e6;font-size:14px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:inherit}'
     ].join('');
     document.head.appendChild(st);
@@ -3452,19 +3483,20 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     if(newest){
       var m=meaningOf(newest.num);
       topCard='<div class="a-card"><div class="a-caps">The last one you saw</div>'
-        +'<div class="a-num" dir="ltr">'+esc(newest.num)+'</div>'
+        +'<div class="a-num" dir="ltr">'+esc(canon(newest.num))+'</div>'
         +'<div class="a-mean" dir="auto">'+esc(m.text)+'</div>'
         +(newest.note?'<div class="a-note" dir="auto">'+esc(newest.note)+'</div>':'')
         +'<div class="a-when">'+esc(when(newest.at))+'</div></div>';
     }
     var rows=L.length? L.map(function(e){
         var m=meaningOf(e.num);
-        return '<div class="a-row"><div class="n" dir="ltr">'+esc(e.num)+'</div>'
+        return '<div class="a-row"><div class="n" dir="ltr">'+esc(canon(e.num))+'</div>'
           +'<div style="flex:1;min-width:0"><div class="t" dir="auto">'+esc(m.own?(e.note||m.text):m.text)+'</div>'
           +'<div class="d">'+esc(when(e.at))+'</div></div>'
           +'<button class="a-del" data-act="anDel" data-id="'+esc(e.id)+'">×</button></div>';
       }).join('') : '<div class="a-when" style="margin-top:18px">Nothing kept yet. The next number you notice, keep it here.</div>';
     var all='<div class="a-list"><details><summary>What the numbers usually mean</summary>'
+      +CLOCKLIST.map(function(k){ return '<div class="a-item"><div class="n" dir="ltr">'+k+'</div><div class="t">'+esc(CLOCK[k])+'</div></div>'; }).join('')
       +Object.keys(MEAN).map(function(k){ return '<div class="a-item"><div class="n" dir="ltr">'+k+'</div><div class="t">'+esc(MEAN[k])+'</div></div>'; }).join('')
       +'</details></div>';
     return '<div class="ang">'+head+hero+stat+topCard
@@ -3472,9 +3504,12 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   };
   window.openAngelSheet=function(){
     var chips=QUICK.map(function(n){ return '<button class="a-chip" data-act="anChip" data-n="'+n+'">'+n+'</button>'; }).join('');
+    var clockChips=CLOCKLIST.map(function(n){ return '<button class="a-chip a-clock" data-act="anChip" data-n="'+n+'">'+n+'</button>'; }).join('');
     openSheet('<div class="ang-sheet"><h2>Which number?</h2><p class="sub">Tap one, or type the one you saw.</p>'
       +'<div style="margin-top:14px"><input class="a-field a-numfield" id="anNum" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="111"></div>'
       +'<div class="a-chips">'+chips+'</div>'
+      +'<div class="a-caps" style="margin-top:14px;font-size:9.5px">On the clock</div>'
+      +'<div class="a-chips">'+clockChips+'</div>'
       +'<div style="margin-top:14px"><textarea class="a-field" id="anNote" dir="auto" autocorrect="off" spellcheck="false" placeholder="Where were you? What were you thinking?" style="min-height:78px"></textarea></div>'
       +'<button class="a-save" data-act="anSave">Keep this number</button></div>');
   };
@@ -3486,9 +3521,9 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     if(act==='anChip'){ var f=document.getElementById('anNum'); if(f){ f.value=b.dataset.n; } return; }
     if(act==='anSave'){
       var inp=document.getElementById('anNum'), nt=document.getElementById('anNote');
-      var num=key(inp&&inp.value);
+      var num=canon(inp&&inp.value);
       if(!num){ toast('Type the number you saw'); return; }
-      if(num.length>8) num=num.slice(0,8);
+      if(num.replace(/[^0-9]/g,'').length>8) num=digits(num).slice(0,8);
       list().unshift({id:'an'+Date.now(),num:num,at:Date.now(),note:(nt&&nt.value||'').trim()});
       save(); closeSheet(); nav('angels'); toast('Kept');
       return;
