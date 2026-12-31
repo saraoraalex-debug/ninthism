@@ -2167,7 +2167,7 @@ function render(){
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')||(view==='angels'&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''}),remind:(typeof screenRemind==='function'?screenRemind:function(){return ''}),angels:(typeof screenAngels==='function'?screenAngels:function(){return ''})};/*SAFEMAP*/
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''}),remind:(typeof screenRemind==='function'?screenRemind:function(){return ''}),angels:(typeof screenAngels==='function'?screenAngels:function(){return ''}),patterns:(typeof screenPatterns==='function'?screenPatterns:function(){return ''}),mood:(typeof screenMood==='function'?screenMood:function(){return ''}),revision:(typeof screenRevision==='function'?screenRevision:function(){return ''})};/*SAFEMAP*/
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -3603,6 +3603,235 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     setInterval(function(){ wrapNav(); paint(); },1200);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script><script>/*TEN1*/(function(){
+  function dayKey(ms){ var d=new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function since(days){ var a=[]; for(var i=0;i<days;i++){ a.push(dayKey(Date.now()-i*86400000)); } return a; }
+  function list(x){ return Array.isArray(x)?x:[]; }
+  function words(n){ return n+(n===1?'':'s'); }
+  function caps(t){ return '<div class="caps">'+t+'</div>'; }
+
+  /* ---------- pattern reader ---------- */
+  function stats(){
+    var d30=since(30), days=S.days||{}, reps=0, practised=0, best={k:null,n:0};
+    d30.forEach(function(k){ var x=days[k]; var r=x?(+x.reps||0):0; reps+=r; if(r>0){ practised++; if(r>best.n){ best={k:k,n:r}; } } });
+    var goals=list(S.goals), open=goals.filter(function(g){return !g.done;}), done=goals.filter(function(g){return g.done;});
+    var taps={};
+    goals.forEach(function(g){ if(g&&g.id) taps[g.id]=(+g.count||0); });
+    var topGoal=null; goals.forEach(function(g){ if(g&&(+g.count||0)>0 && (!topGoal||(+g.count)>(+topGoal.count||0))) topGoal=g; });
+    var signCount={}, signs=list(S.signs).filter(function(s){ return d30.indexOf(String(s.at||'').slice(0,10))>=0; });
+    signs.forEach(function(s){ var t=String(s.text||'').trim(); if(t) signCount[t]=(signCount[t]||0)+1; });
+    var topSign=null; Object.keys(signCount).forEach(function(t){ if(!topSign||signCount[t]>signCount[topSign]) topSign=t; });
+    var numCount={}, angels=list(S.angels).filter(function(a){ return (a.at||0)>Date.now()-30*86400000; });
+    angels.forEach(function(a){ numCount[a.num]=(numCount[a.num]||0)+1; });
+    var topNum=null; Object.keys(numCount).forEach(function(n){ if(numCount[n]>=2&&(!topNum||numCount[n]>numCount[topNum])) topNum=n; });
+    var journals=list(S.journals).filter(function(j){ return (j.date||0)>Date.now()-30*86400000; }).length;
+    var daily=0; d30.forEach(function(k){ var e=(S.daily||{})[k]; if(e&&(e.morning||e.night)) daily++; });
+    var letgo=list(S.surrender).filter(function(x){ return (x.at&&String(x.at)>=d30[d30.length-1]); });
+    var released=letgo.filter(function(x){ return x.status==='released'; }).length;
+    var proof=list(S.proof).filter(function(p){ return String(p.at||'')>=d30[d30.length-1]; });
+    return {reps:reps,practised:practised,best:best,open:open.length,done:done.length,topGoal:topGoal,topSign:topSign,topNum:topNum,signCount:signCount,numCount:numCount,journals:journals,daily:daily,letgo:letgo.length,released:released,proof:proof.length};
+  }
+  window.screenPatterns=function(){
+    var s=stats();
+    var rows=[];
+    rows.push(['Days you practised', words(s.practised)+' of 30']);
+    rows.push(['Taps in the last month', String(s.reps)]);
+    if(s.best.k) rows.push(['Your steadiest day', s.best.n+' taps']);
+    rows.push(['Goals open', String(s.open)]);
+    if(s.topGoal) rows.push(['The goal you kept returning to', s.topGoal.title+' ('+(s.topGoal.count||0)+' taps)']);
+    if(s.topSign) rows.push(['The sign you wrote most', '\u201c'+s.topSign+'\u201d ('+s.signCount[s.topSign]+'\u00d7)']);
+    if(s.topNum) rows.push(['The number that followed you', s.topNum+' ('+s.numCount[s.topNum]+'\u00d7)']);
+    rows.push(['Journal entries', String(s.journals)]);
+    rows.push(['Morning or night answers', String(s.daily)]);
+    rows.push(['Things you let go of', s.letgo+(s.released?(' \u00b7 '+s.released+' released'):'')]);
+    rows.push(['Came true this month', String(s.proof)]);
+    var body=rows.map(function(r){ return '<div style="display:flex;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.10)"><div style="flex:1;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(239,230,255,.55)">'+esc(r[0])+'</div><div style="font-size:14.5px;text-align:right;color:#fff3dd;max-width:58%" dir="auto">'+esc(r[1])+'</div></div>'; }).join('');
+    var empty=(s.reps===0&&!s.journals&&!s.daily)?'<div class="a-mean" style="margin-top:10px">Nothing to read yet. Practise for a few days and this page starts to speak.</div>':'';
+    return '<div class="ang"><div class="a-caps">Thirty days</div><h1>The Pattern Reader</h1>'
+      +'<div class="a-sub">What kept repeating, read from your own app.</div>'
+      +'<div class="a-card" style="margin-top:18px">'+body+'</div>'+empty+'</div>';
+  };
+
+  /* ---------- mood thread ---------- */
+  function moodVals(){
+    var m=S.mood||{}, days=S.days||{}, out=[];
+    since(30).slice().reverse().forEach(function(k){
+      var v=+(m[k]||0); if(!v) return;
+      out.push({k:k,v:v,reps:(days[k]&&+days[k].reps)||0});
+    });
+    return out;
+  }
+  window.screenMood=function(){
+    var all=moodVals();
+    var withP=all.filter(function(x){return x.reps>0;}), without=all.filter(function(x){return x.reps===0;});
+    function avg(a){ return a.length? a.reduce(function(t,x){return t+x.v;},0)/a.length : 0; }
+    var a1=avg(withP), a2=avg(without);
+    var line='';
+    if(withP.length>=2&&without.length>=2){
+      var diff=a1-a2;
+      line = Math.abs(diff)<0.3 ? 'Your mood sits about the same on the days you practise and the days you do not.'
+        : (diff>0 ? 'On the days you practised, you felt higher by '+diff.toFixed(1)+' out of 5.'
+                  : 'On the days you practised, you felt lower by '+Math.abs(diff).toFixed(1)+' out of 5.');
+    } else if(all.length){
+      line='A few more days and the thread will start to say something.';
+    } else {
+      line='Nothing on the thread yet. The mood row on Today is what feeds it.';
+    }
+    var dots=all.map(function(x){
+      var h=14+x.v*7;
+      return '<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0">'
+        +'<div style="width:7px;height:'+h+'px;border-radius:99px;background:'+(x.reps>0?'#fff3dd':'rgba(255,255,255,.22)')+';box-shadow:'+(x.reps>0?'0 0 12px rgba(255,225,180,.6)':'none')+'"></div>'
+        +'<div style="font-size:8px;color:rgba(239,230,255,.4);writing-mode:vertical-rl;transform:rotate(180deg);height:34px">'+x.k.slice(5)+'</div></div>';
+    }).join('');
+    var box=all.length? '<div class="a-card" style="margin-top:18px"><div style="display:flex;align-items:flex-end;gap:4px;height:150px">'+dots+'</div></div>' : '';
+    return '<div class="ang"><div class="a-caps">The mood thread</div><h1>How it felt</h1>'
+      +'<div class="a-sub">One tap in the morning, one at night. The brighter the line, the day you practised.</div>'
+      +box+'<div class="a-mean" style="margin-top:16px">'+esc(line)+'</div>'
+      +'<div class="a-when" style="margin-top:10px">Bright dots are days you tapped. Dim ones are days you only logged a mood.</div></div>';
+  };
+
+  /* ---------- revision ---------- */
+  function todayLines(){
+    var k=todayKey(), out=[];
+    var e=(S.daily||{})[k]||{};
+    if(e.morning) out.push({t:e.morning,src:'Your morning answer'});
+    if(e.night) out.push({t:e.night,src:'Your night answer'});
+    list(S.signs).forEach(function(s){ if(String(s.at||'').slice(0,10)===k&&s.text) out.push({t:s.text,src:'A sign you wrote'}); });
+    list(S.journals).forEach(function(j){ if(dayKey(j.date||0)===k){ var b=String(j.body||j.title||'').trim(); if(b) out.push({t:b.split('\n')[0].slice(0,220),src:'Your journal'}); } });
+    return out;
+  }
+  function revFor(k,t){ var r=list(S.revisions).filter(function(x){ return x.day===k&&x.original===t; })[0]; return r?r.rewritten:null; }
+  window.screenRevision=function(){
+    var k=todayKey(), lines=todayLines();
+    var rows=lines.length? lines.map(function(l,i){
+      var rw=revFor(k,l.t);
+      return '<div class="a-card" style="margin-top:14px;padding:16px">'
+        +'<div class="a-caps" style="font-size:9px">'+esc(l.src)+'</div>'
+        +'<div class="a-mean" dir="auto" style="margin-top:8px;'+(rw?'opacity:.5;text-decoration:line-through':'')+'">'+esc(l.t)+'</div>'
+        +(rw?('<div class="a-num" style="font-size:15px;font-family:inherit;letter-spacing:0;color:#fff3dd;margin-top:10px" dir="auto">'+esc(rw)+'</div>')
+           :('<button class="a-chip" data-act="rvEdit" data-i="'+i+'" style="margin-top:12px">Rewrite this</button>'))
+        +'</div>';
+    }).join('') : '<div class="a-card" style="margin-top:18px"><div class="a-mean">Nothing from today to rewrite yet. Answer the night question first, or write a line in your journal, then come back.</div></div>';
+    return '<div class="ang"><div class="a-caps">Tonight</div><h1>Rewrite the day</h1>'
+      +'<div class="a-sub">Take today as it happened, and write it the way you wanted it to go. Keep only the rewritten line.</div>'
+      +rows+'</div>';
+  };
+  window.openRevisionSheet=function(i){
+    var lines=todayLines(), l=lines[i]; if(!l) return;
+    openSheet('<div class="ang-sheet"><h2>Rewrite it</h2><p class="sub">As you wish it had gone. One line is enough.</p>'
+      +'<div class="a-field" style="margin-top:12px;opacity:.6;font-size:13px" dir="auto">'+esc(l.t)+'</div>'
+      +'<div style="margin-top:12px"><textarea class="a-field" id="rvText" dir="auto" autocorrect="off" spellcheck="false" style="min-height:96px" placeholder="It went like this\u2026"></textarea></div>'
+      +'<button class="a-save" data-act="rvSave" data-i="'+i+'">Keep the rewritten line</button></div>');
+  };
+
+  /* ---------- prompt deck ---------- */
+  var PROMPTS=[
+    'What would you do today if it had already happened?',
+    'Describe the morning you want to wake into, hour by hour.',
+    'What did you stop needing this year?',
+    'Write the sentence you are afraid to say out loud.',
+    'Who are you when nobody is watching you struggle?',
+    'What did today give you that you did not ask for?',
+    'Write a letter from the version of you who already has it.',
+    'What are you pretending not to know?',
+    'Where in your body do you feel it when you imagine it?',
+    'What would you stop explaining to people?',
+    'Name three things that were once impossible and are now ordinary.',
+    'What is the smallest true thing you can say right now?',
+    'Describe the room you want to be writing this from.',
+    'What are you still asking permission for?',
+    'What did you notice today that felt like a sign?',
+    'Write the wish again, but shorter and plainer.',
+    'Who would you be without the story about how long it takes?',
+    'What are you holding that has already finished?',
+    'What would you do with a day that owed you nothing?',
+    'Say thank you for something that has not arrived yet.'
+  ];
+  window.openPromptSheet=function(){
+    var p=PROMPTS[Math.floor(Math.random()*PROMPTS.length)];
+    openSheet('<div class="ang-sheet"><h2>Pull a prompt</h2><p class="sub">Write from it, or pull another.</p>'
+      +'<div class="a-card" style="margin-top:14px"><div class="a-mean" style="font-size:17px">'+esc(p)+'</div></div>'
+      +'<button class="a-save" data-act="pmWrite" data-p="'+esc(p)+'">Write this one</button>'
+      +'<div style="height:8px"></div><button class="a-chip" data-act="pmAnother" style="width:100%;padding:12px">Pull another</button></div>');
+  };
+
+  /* ---------- on this day ---------- */
+  function onThisDay(){
+    var out=[];
+    list(S.journals).forEach(function(j){
+      var d=dayKey(j.date||0); if(d===todayKey()) return;
+      var age=Math.round((Date.now()-(j.date||0))/86400000);
+      if(age>=28&&age<=400){ var t=String(j.body||j.title||'').trim(); if(t) out.push({t:t.split('\n')[0].slice(0,140),age:age}); }
+    });
+    list(S.proof).forEach(function(p){
+      var age=Math.round((Date.now()-new Date(String(p.at||'1970-01-01')+'T12:00:00').getTime())/86400000);
+      if(age>=28&&age<=400) out.push({t:String(p.text||''),age:age,proof:true});
+    });
+    if(!out.length) return '';
+    out.sort(function(a,b){ return a.age-b.age; });
+    var x=out[0];
+    var when = x.age>=300? 'about a year ago' : ('about '+Math.max(1,Math.round(x.age/30))+' months ago');
+    return '<div id="onThisDay" class="card" style="margin-top:14px"><div class="caps">On this day</div>'
+      +'<div class="note" style="margin-top:8px;font-style:italic" dir="auto">\u201c'+esc(x.t)+'\u201d</div>'
+      +'<div class="tiny muted" style="margin-top:8px">You wrote this '+esc(when)+(x.proof?' \u00b7 and it came true':'')+'.</div></div>';
+  }
+
+  /* ---------- screen decorations ---------- */
+  function el(html){ var w=document.createElement('div'); w.innerHTML=html; return w.firstElementChild; }
+  function decorate(){
+    try{
+      var v=document.getElementById('view'); if(!v) return;
+      var cur=(typeof view!=='undefined')?view:'';
+      if(cur==='progress'&&!document.getElementById('patternCard')){
+        var c=el('<div class="card tight" id="patternCard" style="margin-bottom:14px">'
+          +'<div class="caps">Your patterns</div><h2 style="font-size:18px">The last thirty days</h2>'
+          +'<div class="tiny muted">What kept repeating, and how it felt</div>'
+          +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
+          +'<button class="btn small" data-act="nav" data-k="patterns">Open the reader</button>'
+          +'<button class="btn small ghost" data-act="nav" data-k="mood">Mood thread</button></div></div>');
+        var sub=v.querySelector('p.sub')||v.querySelector('h1');
+        if(sub&&sub.parentNode===v) v.insertBefore(c,sub.nextSibling); else v.insertBefore(c,v.firstChild);
+      }
+      if(cur==='journals'&&!document.getElementById('writingCard')){
+        var c2=el('<div class="card tight" id="writingCard" style="margin-bottom:14px">'
+          +'<div class="caps">Before you write</div>'
+          +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
+          +'<button class="btn small" data-act="nav" data-k="revision">Rewrite the day</button>'
+          +'<button class="btn small ghost" data-act="pmOpen">Pull a prompt</button></div>'
+          +'<div class="tiny muted" style="margin-top:10px">Rewrite tonight, or borrow a question.</div></div>');
+        var sub2=v.querySelector('p.sub')||v.querySelector('h1');
+        if(sub2&&sub2.parentNode===v) v.insertBefore(c2,sub2.nextSibling); else v.insertBefore(c2,v.firstChild);
+        var otd=onThisDay();
+        if(otd){ var node=el(otd); var pages=v.querySelectorAll('.card'); if(node) v.appendChild(node); }
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="rvEdit"],[data-act="rvSave"],[data-act="pmOpen"],[data-act="pmWrite"],[data-act="pmAnother"]'):null;
+    if(!b) return; e.preventDefault(); e.stopPropagation();
+    var act=b.dataset.act;
+    if(act==='rvEdit'){ openRevisionSheet(+b.dataset.i); return; }
+    if(act==='rvSave'){
+      var i=+b.dataset.i, lines=todayLines(), l=lines[i]; if(!l) return;
+      var t=document.getElementById('rvText'); var txt=(t&&t.value||'').trim();
+      if(!txt){ toast('Write the line first'); return; }
+      S.revisions=list(S.revisions); S.revisions.unshift({id:'rv'+Date.now(),day:todayKey(),original:l.t,rewritten:txt,at:Date.now()});
+      save(); closeSheet(); nav('revision'); toast('Kept the rewritten line'); return;
+    }
+    if(act==='pmOpen'||act==='pmAnother'){ openPromptSheet(); return; }
+    if(act==='pmWrite'){
+      var p=b.dataset.p||'';
+      openJournalSheet(null);
+      setTimeout(function(){ var t2=document.getElementById('jTitle'); var b2=document.getElementById('jBody'); if(t2) t2.value=p; if(b2) b2.focus(); },120);
+      return;
+    }
+  },true);
+  document.addEventListener('DOMContentLoaded',function(){
+    try{ var v=document.getElementById('view'); if(v) new MutationObserver(decorate).observe(v,{childList:true}); }catch(e){}
+    decorate();
+  });
+  setTimeout(decorate,500); setTimeout(decorate,1500);
 })();
 </script></body>
 </html>
