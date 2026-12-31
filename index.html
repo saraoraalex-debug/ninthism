@@ -4300,12 +4300,14 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       var h=document.querySelector('.top'); if(h) new MutationObserver(function(){ addPill(); queue(); }).observe(h,{childList:true});
     }catch(e){}
     var _lds=Date.prototype.toLocaleDateString, _lts=Date.prototype.toLocaleTimeString;
-    Date.prototype.toLocaleDateString=function(l,o){ var ll=l; if(lang()!=='en'&&(!l||/^en/i.test(String(l)))) ll=LOC[lang()]; return _lds.call(this, ll||undefined, o); };
+    Date.prototype.toLocaleDateString=function(l,o){ var ll=l; if(lang()!=='en'&&(!l||/^en-GB$/i.test(String(l)))) ll=LOC[lang()]; return _lds.call(this, ll||undefined, o); };
     Date.prototype.toLocaleTimeString=function(l,o){ var ll=l; if(lang()!=='en'&&(!l||/^en/i.test(String(l)))) ll=LOC[lang()]; return _lts.call(this, ll||undefined, o); };
     setTimeout(translateAll,200); setTimeout(translateAll,900);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
   setTimeout(boot,600);
 })();
-</script></body>
+</script>
+/*DATEFIX*/(function(){function fixKey(k){var m=String(k).match(/^(\d{1,2})[\/.]?(\d{1,2})[\/.](\d{4})$/);if(!m)return null;var d=+m[1],mo=+m[2],y=+m[3];if(mo>12&&d<=12){var t=d;d=mo;mo=t;}if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2);}function migrate(){try{if(typeof S!=='object'||!S)return -1;var changed=0;function fixMap(o){if(!o||typeof o!=='object')return;var keys=Object.keys(o);if(!keys.length)return;var hits=keys.filter(function(k){return fixKey(k)});if(!hits.length)return;if(hits.length<keys.length*0.5)return;hits.forEach(function(k){var nk=fixKey(k);if(nk&&!o[nk]){o[nk]=o[k];}if(nk)delete o[k];changed++;});}fixMap(S.gratitude);fixMap(S.journal);fixMap(S.mood);fixMap(S.answers);fixMap(S.days);fixMap(S.practice);Object.keys(S.methods||{}).forEach(function(id){var m=S.methods[id];if(!m)return;fixMap(m.counts);if(m.start){var nk=fixKey(m.start);if(nk){m.start=nk;changed++;}}});(S.challenges||[]).forEach(function(c){if(c&&c.start){var nk=fixKey(c.start);if(nk){c.start=nk;changed++;}}});(S.goals||[]).forEach(function(g){if(g&&g.arriveAt){var nk=fixKey(g.arriveAt);if(nk){g.arriveAt=nk;changed++;}}});if(changed){try{save()}catch(e){}try{render()}catch(e){}}return changed;}catch(e){return -2;}}window.__datefix=migrate;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',migrate);else migrate();setTimeout(migrate,900);})();
+</body>
 </html>
