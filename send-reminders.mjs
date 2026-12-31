@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 
 const SA_RAW = process.env.FCM_SA_JSON || '';
-if (!SA_RAW.trim()) { console.error('FCM_SA_JSON is empty'); process.exit(1); }
+if (!SA_RAW.trim()) { console.log('Firebase is not configured yet (no FCM_SA_JSON secret). Nothing to send.'); process.exit(0); }
 
 let sa;
 try { sa = JSON.parse(SA_RAW); } catch (e) { console.error('FCM_SA_JSON is not valid JSON'); process.exit(1); }
