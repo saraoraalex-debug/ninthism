@@ -3508,14 +3508,14 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     if(document.getElementById('backCss')) return;
     var st=document.createElement('style'); st.id='backCss';
     st.textContent=[
-      '.backbar{position:sticky;top:8px;z-index:46;margin:0 0 14px;display:flex;pointer-events:none}',
+      'body.has-back header.top{padding-top:calc(48px + env(safe-area-inset-top))}',
+      '.backbar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:16px;z-index:70;display:flex;pointer-events:none}',
       '.backbtn{pointer-events:auto;font-family:inherit;cursor:pointer;border-radius:999px;padding:9px 15px;',
-      'font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:rgba(255,249,244,.9);',
-      'border:1px solid rgba(140,90,70,.2);color:#6b4436;backdrop-filter:blur(10px);',
-      'box-shadow:0 8px 22px rgba(120,80,60,.14)}',
-      '.ang .backbar{margin:0 0 10px}',
-      '.ang .backbtn{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.3);color:#fff6e6;',
-      'box-shadow:0 0 24px rgba(255,220,180,.22),inset 0 0 20px rgba(255,236,200,.10)}'
+      'font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:rgba(255,249,244,.92);',
+      'border:1px solid rgba(140,90,70,.22);color:#6b4436;backdrop-filter:blur(10px);',
+      'box-shadow:0 8px 22px rgba(120,80,60,.16)}',
+      'body.has-back.dark-back .backbtn{background:rgba(36,23,53,.86);border-color:rgba(255,236,200,.34);color:#fff6e6;',
+      'box-shadow:0 0 26px rgba(255,220,180,.25),inset 0 0 18px rgba(255,236,200,.10)}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -3546,15 +3546,16 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
       var v=document.getElementById('view'); if(!v) return;
       var inner=!ROOTS[cur()];
       var existing=document.getElementById('backBar');
+      var host=v.querySelector('.ang');
+      document.body.classList.toggle('has-back',inner);
+      document.body.classList.toggle('dark-back',inner&&!!host);
       if(!inner){ if(existing) existing.remove(); return; }
-      var host=v.querySelector('.ang')||v;
-      if(existing && existing.parentNode===host && host.firstChild===existing) return;
-      if(existing) existing.remove();
+      if(existing) return;
       var bar=document.createElement('div'); bar.id='backBar'; bar.className='backbar';
-      var b=document.createElement('button'); b.type='button'; b.className='backbtn';
-      b.setAttribute('data-act','goBack'); b.textContent='\u2039 Back';
-      bar.appendChild(b);
-      host.insertBefore(bar,host.firstChild);
+      var btn=document.createElement('button'); btn.type='button'; btn.className='backbtn';
+      btn.setAttribute('data-act','goBack'); btn.textContent='\u2039 Back';
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
     }catch(e){}
   }
   document.addEventListener('click',function(e){
