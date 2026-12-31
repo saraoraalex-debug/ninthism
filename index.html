@@ -2167,7 +2167,7 @@ function render(){
   document.body.classList.toggle('wide', view==='board');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view||(view==='goal'&&b.dataset.nav==='goals')||(view==='vision'&&b.dataset.nav==='journals')||(['moon','gratitude','board','planner','bingo'].includes(view)&&b.dataset.nav==='today')||(['methods','method'].includes(view)&&b.dataset.nav==='methods')||(['letters','letter'].includes(view)&&b.dataset.nav==='letters')||(['proof','steady','surrender','wants'].includes(view)&&b.dataset.nav==='goals')));
   const v=$('#view');
-  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''})};/*SAFEMAP*/
+  const map={today:screenToday,goals:screenGoals,goal:screenGoal,sound:screenSound,journals:screenJournals,letters:screenLetters,letter:screenLetter,vision:screenVision,progress:screenProgress,challenges:screenChallenges,gratitude:screenGratitude,board:screenBoard,planner:screenPlanner,journal:screenJournal,bingo:screenBingo,affs:screenAffs,set:screenSet,methods:screenMethods,method:screenMethod,moon:screenMoon,proof:(typeof screenProof==='function'?screenProof:function(){return ''}),steady:(typeof screenSteady==='function'?screenSteady:function(){return ''}),surrender:(typeof screenSurrender==='function'?screenSurrender:function(){return ''}),wants:(typeof screenWants==='function'?screenWants:function(){return ''}),data:(typeof screenData==='function'?screenData:function(){return ''}),search:(typeof screenSearch==='function'?screenSearch:function(){return ''}),remind:(typeof screenRemind==='function'?screenRemind:function(){return ''})};/*SAFEMAP*/
   v.innerHTML=(map[view]||screenToday)();
   paintBoard();
   paintWheel();
@@ -3221,6 +3221,134 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',injectBtn); else injectBtn();
   setTimeout(injectBtn,400); setTimeout(injectBtn,1500);
+})();
+</script><script>/*REMIND*/(function(){
+  function cfg(){ try{ return (window.NINTHISM_FIREBASE&&window.NINTHISM_FIREBASE.apiKey)?window.NINTHISM_FIREBASE:null; }catch(e){ return null; } }
+  function list(){ if(!Array.isArray(S.reminders)) S.reminders=[]; return S.reminders; }
+  function pad(n){ return ('0'+n).slice(-2); }
+  function nextDue(r,fromMs){
+    var now=fromMs||Date.now();
+    var p=String(r.time||'09:00').split(':'); var hh=parseInt(p[0],10); var mm=parseInt(p[1],10);
+    if(isNaN(hh)) hh=9; if(isNaN(mm)) mm=0;
+    for(var i=0;i<14;i++){
+      var d=new Date(now); d.setHours(hh,mm,0,0); d.setDate(d.getDate()+i);
+      if(d.getTime()<=now) continue;
+      var wd=d.getDay();
+      if(r.repeat==='weekdays'&&(wd===0||wd===6)) continue;
+      return d.getTime();
+    }
+    return now+86400000;
+  }
+  function repLabel(r){
+    if(r.repeat==='once') return 'Once';
+    if(r.repeat==='weekdays') return 'Monday to Friday';
+    return 'Every day';
+  }
+  function whenLabel(r){
+    if(!r.enabled) return 'Paused';
+    var t=r.dueAt?new Date(r.dueAt):null;
+    if(!t) return '';
+    try{ return t.toLocaleString('en-CA',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; }
+  }
+  function permState(){
+    try{ if(typeof Notification==='undefined') return 'unsupported'; return Notification.permission; }catch(e){ return 'unsupported'; }
+  }
+  function statusCard(){
+    var c=cfg(), p=permState();
+    if(!c){
+      return '<div class="card"><div class="caps">Not switched on yet</div>'
+       +'<div class="note" style="margin-top:8px">A reminder that arrives while the app is closed needs Ninthism connected to a free Firebase project. That part is not set up yet, so these reminders are saved but they cannot ring.</div>'
+       +'<div class="tiny muted" style="margin-top:10px">Nothing is lost: they are kept on this phone and will start ringing the moment notifications are switched on.</div></div>';
+    }
+    if(p==='granted'){
+      return '<div class="card"><div class="caps">On</div><div class="note" style="margin-top:8px">Reminders arrive on this phone, even when Ninthism is closed.</div>'
+       +'<div class="tiny muted" style="margin-top:10px">A reminder can arrive up to about 15 minutes after the time you set. It is a nudge, not an alarm clock.</div></div>';
+    }
+    if(p==='denied'){
+      return '<div class="card"><div class="caps">Blocked by the phone</div><div class="note" style="margin-top:8px">This phone is not allowing notifications from Ninthism. Open Settings, find Ninthism, and allow notifications. Then come back here.</div></div>';
+    }
+    return '<div class="card"><div class="caps">Ready to switch on</div><div class="note" style="margin-top:8px">Tap the button and allow notifications. Then these reminders will reach this phone even when the app is closed.</div>'
+      +'<div style="margin-top:12px"><button class="btn" data-act="rPerm">Turn on notifications</button></div>'
+      +'<div class="tiny muted" style="margin-top:10px">On an iPhone this only works after Ninthism is added to the Home Screen, and it needs iOS 16.4 or newer.</div></div>';
+  }
+  function rowsHtml(){
+    var l=list();
+    if(!l.length) return '<div class="card"><div class="note">No reminders yet. Add one below.</div></div>';
+    return l.slice().sort(function(a,b){ return String(a.time).localeCompare(String(b.time)); }).map(function(r){
+      return '<div class="row-item" style="display:block">'
+        +'<div style="display:flex;align-items:baseline;gap:10px">'
+        +'<div style="font-size:22px;letter-spacing:.02em">'+esc(r.time||'')+'</div>'
+        +'<div class="tiny muted">'+esc(repLabel(r))+'</div>'
+        +'<button class="btn small ghost" data-act="rToggle" data-id="'+esc(r.id)+'" style="margin-left:auto;padding:6px 10px">'+(r.enabled?'On':'Paused')+'</button>'
+        +'<button class="btn small ghost" data-act="rDel" data-id="'+esc(r.id)+'" style="padding:6px 10px">×</button>'
+        +'</div>'
+        +'<div class="said" dir="auto" style="font-size:16.5px;margin-top:6px">'+esc(r.text||'Reminder')+'</div>'
+        +(r.enabled&&r.dueAt?'<div class="tiny muted" style="margin-top:4px">Next: '+esc(whenLabel(r))+'</div>':'')
+        +'</div>';
+    }).join('');
+  }
+  window.screenRemind=function(){
+    return '<h1>Reminders</h1><p class="sub">A nudge on your phone, even when Ninthism is closed.</p>'
+      +statusCard()
+      +'<div class="caps" style="margin:20px 0 4px">Your reminders</div>'
+      +rowsHtml()
+      +'<div class="card" style="margin-top:16px"><div class="caps">Add a reminder</div>'
+      +'<textarea class="field" id="rText" dir="auto" autocorrect="off" spellcheck="false" placeholder="What should it say?" style="margin-top:8px"></textarea>'
+      +'<div class="row" style="gap:8px;margin-top:10px;align-items:center">'
+      +'<input class="field" id="rTime" type="time" value="08:00" style="flex:1">'
+      +'<select class="field" id="rRep" style="flex:1"><option value="daily">Every day</option><option value="weekdays">Mon to Fri</option><option value="once">Once</option></select>'
+      +'</div>'
+      +'<div style="margin-top:12px"><button class="btn" data-act="rAdd">Save the reminder</button></div>'
+      +'<div class="tiny muted" style="margin-top:10px">Reminders ring on this phone only. They are not sent to anyone else.</div></div>';
+  };
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="rAdd"],[data-act="rDel"],[data-act="rToggle"],[data-act="rPerm"]'):null;
+    if(!b) return; e.preventDefault(); e.stopPropagation();
+    var act=b.dataset.act;
+    if(act==='rAdd'){
+      var t=document.getElementById('rText'), tm=document.getElementById('rTime'), rp=document.getElementById('rRep');
+      var text=(t&&t.value||'').trim(), time=(tm&&tm.value||'08:00');
+      if(!text){ toast('Write the reminder first'); return; }
+      var r={id:'rm'+Date.now(),text:text,time:time,repeat:(rp&&rp.value)||'daily',enabled:true,lastSentAt:0};
+      r.dueAt=nextDue(r); list().push(r); save(); render(); toast('Reminder saved');
+      if(window.ninthismRemindersSync) try{ window.ninthismRemindersSync(); }catch(e){}
+      return;
+    }
+    if(act==='rDel'){ S.reminders=list().filter(function(x){return x.id!==b.dataset.id;}); save(); render(); if(window.ninthismRemindersSync) try{ window.ninthismRemindersSync(); }catch(e){} return; }
+    if(act==='rToggle'){
+      var x=list().filter(function(y){return y.id===b.dataset.id;})[0];
+      if(x){ x.enabled=!x.enabled; if(x.enabled) x.dueAt=nextDue(x); save(); render(); if(window.ninthismRemindersSync) try{ window.ninthismRemindersSync(); }catch(e){} }
+      return;
+    }
+    if(act==='rPerm'){
+      if(window.ninthismRemindersEnable){ window.ninthismRemindersEnable(); return; }
+      toast('Notifications are not connected yet');
+      return;
+    }
+  },true);
+  function card(){
+    var l=list();
+    var next=null;
+    l.forEach(function(r){ if(r.enabled&&r.dueAt&&(!next||r.dueAt<next)) next=r.dueAt; });
+    var sub = l.length? (l.length+(l.length===1?' reminder':' reminders')+(next?' · next '+whenLabel({enabled:true,dueAt:next}):'')) : 'A nudge on your phone, even when the app is closed';
+    return '<div class="card tight" id="remindCard" data-act="nav" data-k="remind" style="cursor:pointer;margin-bottom:14px">'
+      +'<div class="row"><div><div class="caps">Reminders</div><h2 style="font-size:18px">A nudge when the app is closed</h2>'
+      +'<div class="tiny muted">'+esc(sub)+'</div></div><div class="icon-btn">›</div></div></div>';
+  }
+  function decorate(){
+    try{
+      if(view!=='goals') return;
+      var v=document.getElementById('view'); if(!v) return;
+      if(document.getElementById('remindCard')) return;
+      var w=document.createElement('div'); w.innerHTML=card();
+      var el=w.firstElementChild; if(el&&v.firstChild) v.insertBefore(el,v.firstChild); else if(el) v.appendChild(el);
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    try{ var v=document.getElementById('view'); if(v) new MutationObserver(decorate).observe(v,{childList:true}); }catch(e){}
+    decorate();
+  });
+  setTimeout(decorate,600); setTimeout(decorate,1600);
 })();
 </script></body>
 </html>
