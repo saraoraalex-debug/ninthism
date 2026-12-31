@@ -1109,7 +1109,7 @@ function screenSound(){
     <div class="tiny muted" style="margin-top:6px">Write them, or record them in your voice. A recording plays under the background at the voice level.</div>
     <div style="margin-top:12px"><textarea class="field" id="affIn" style="min-height:70px" dir="auto" autocorrect="off" spellcheck="false" placeholder="I am\u2026"></textarea></div>
     <div class="chip-row" style="margin-top:8px"><button class="chip" data-act="addAff">Add affirmation</button></div>
-    ${affs.length?`<div class="list" style="margin-top:10px">${affs.map((a,i)=>`<div class="row-item"><div class="said" dir="auto" style="flex:1">${esc(a)}</div><button class="x" data-act="delAff" data-i="${i}">\u00d7</button></div>`).join('')}</div>`:''}
+    ${affs.length?`<div class="list" style="margin-top:10px">${affs.map((a,i)=>affRow(a,i)).join('')}</div>`:''}
     <div class="hr"></div>
     <div class="chip-row">
       <button class="chip" data-act="addAffFile">Add from your phone</button>
@@ -4334,3 +4334,68 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
 </body>
 </html>
 <script src="fb.js?v=2"></script>
+<script>
+/*AFFCOUNT*/(function(){
+  var GAP=60000;
+  function appS(){ try{ var s=(0,eval)('S'); if(s&&typeof s==='object') return s; }catch(e){} return null; }
+  function appSave(){ try{ var f=(0,eval)('save'); if(typeof f==='function') return f; }catch(e){} try{ if(typeof window.save==='function') return window.save; }catch(e){} return null; }
+  function keyOf(a){ return String(a||'').trim().slice(0,160); }
+  function rec(S,a){ S.affC=S.affC||{}; var k=keyOf(a); if(!S.affC[k]) S.affC[k]={n:0,ms:0,tgt:55}; return S.affC[k]; }
+  function fmt(ms){ var t=Math.floor((ms||0)/1000), h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=t%60; return h? (h+':'+('0'+m).slice(-2)+':'+('0'+s).slice(-2)) : (m+':'+('0'+s).slice(-2)); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function pct(r){ return Math.max(0,Math.min(100, r&&r.tgt? (r.n/r.tgt*100):0)); }
+  window.affRow=function(a,i){
+    var S=appS(); var r=(S&&S.affC&&S.affC[keyOf(a)])||{n:0,ms:0,tgt:55};
+    var hint = r.n? '' : '<div class="aff-hint">tap to count</div>';
+    return '<div class="aff-row" data-act="affTap" data-k="'+esc(keyOf(a))+'">'
+      + '<div class="aff-top"><div class="said" dir="auto" style="flex:1">'+esc(a)+'</div><button class="x" data-act="delAff" data-i="'+i+'">\u00d7</button></div>'
+      + hint
+      + '<div class="aff-mid"><span class="aff-n">'+r.n+'</span><span class="aff-lbl">times</span>'
+      + '<span class="aff-sep">/</span><input class="aff-t" type="number" inputmode="numeric" min="1" max="100000" value="'+(r.tgt||55)+'" data-k="'+esc(keyOf(a))+'" aria-label="target"><span class="aff-lbl">target</span>'
+      + '<span class="aff-sp"></span><span class="aff-lbl">time</span><span class="aff-tv">'+fmt(r.ms)+'</span></div>'
+      + '<div class="aff-bar"><i style="width:'+pct(r)+'%"></i></div>'
+      + '</div>';
+  };
+  function paint(row,k){
+    var S=appS(); var r=(S&&S.affC&&S.affC[k])||null; if(!r) return;
+    var n=row.querySelector('.aff-n'); if(n) n.textContent=r.n;
+    var tv=row.querySelector('.aff-tv'); if(tv) tv.textContent=fmt(r.ms);
+    var bar=row.querySelector('.aff-bar i'); if(bar) bar.style.width=pct(r)+'%';
+    var h=row.querySelector('.aff-hint'); if(h&&r.n) h.parentNode.removeChild(h);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('[data-act="delAff"]')) return;
+    if(t&&t.closest&&t.closest('.aff-t')) return;
+    var b=t&&t.closest?t.closest('[data-act="affTap"]'):null; if(!b) return;
+    var k=b.getAttribute('data-k'); var S=appS(); if(!S) return;
+    var r=rec(S,k); var now=Date.now();
+    if(r.last && now>r.last && (now-r.last)<GAP) r.ms=(r.ms||0)+(now-r.last);
+    r.last=now; r.n=(r.n||0)+1;
+    try{ if(navigator.vibrate) navigator.vibrate(6); }catch(_){}
+    var f=appSave(); if(f){ try{ f(); }catch(_){} }
+    paint(b,k);
+  },true);
+  document.addEventListener('change',function(e){
+    var t=e.target; if(!t||!t.classList||!t.classList.contains('aff-t')) return;
+    var k=t.getAttribute('data-k'); var v=parseInt(t.value||'0',10); if(!v||v<1) v=1; if(v>100000) v=100000;
+    var S=appS(); if(!S) return; var r=rec(S,k); r.tgt=v; t.value=v;
+    var f=appSave(); if(f){ try{ f(); }catch(_){} }
+    var row=t.closest('.aff-row'); if(row) paint(row,k);
+  },true);
+  var css='.aff-row{display:block;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}'
+   +'.aff-row:last-child{border-bottom:none}'
+   +'.aff-top{display:flex;gap:10px;align-items:flex-start}'
+   +'.aff-hint{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.45;margin-top:6px}'
+   +'.aff-mid{display:flex;align-items:center;gap:7px;margin-top:9px;flex-wrap:wrap}'
+   +'.aff-n{font-size:27px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}'
+   +'.aff-lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.5}'
+   +'.aff-sep{opacity:.35}'
+   +'.aff-t{width:56px;padding:4px 6px;border-radius:10px;border:1px solid var(--line);background:transparent;font:inherit;font-size:13px;text-align:center;color:inherit}'
+   +'.aff-sp{flex:1 1 8px}'
+   +'.aff-tv{font-size:12px;font-variant-numeric:tabular-nums;opacity:.7}'
+   +'.aff-bar{height:6px;border-radius:99px;background:rgba(120,90,140,.16);margin-top:9px;overflow:hidden}'
+   +'.aff-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s}';
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+})();
+</script>
