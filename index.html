@@ -4205,6 +4205,8 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     openSheet('<h2>'+tr('Language')+'</h2><p class="sub">'+tr('Choose the language of the app.')+' '+tr('Your words are never translated.')+'</p>'+rows);
   };
   document.addEventListener('click',function(e){
+    var pin=e.target&&e.target.closest?e.target.closest('#langPill'):null;
+    if(pin){ e.preventDefault(); e.stopPropagation(); openLangSheet(); return; }
     var b=e.target&&e.target.closest?e.target.closest('[data-lang]'):null;
     if(!b) return; e.preventDefault(); e.stopPropagation();
     setAppLang(b.dataset.lang); closeSheet();
@@ -4225,7 +4227,6 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     b.title='Language';
     b.textContent=(lang()==='ar'?'AR':'EN');
     b.style.cssText='width:auto;min-width:0;padding:0 9px;height:26px;border-radius:999px;font-family:inherit;font-size:11px;letter-spacing:.06em;cursor:pointer;border:1px solid rgba(90,60,120,.28);background:rgba(255,255,255,.55);color:inherit;vertical-align:middle;margin-left:8px';
-    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); openLangSheet(); });
     brand.parentNode.insertBefore(b, brand.nextSibling);
   }
   function boot(){
