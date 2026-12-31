@@ -996,7 +996,7 @@ function screenGoals(){
     <div class="card"><div class="note">No goals yet. A goal holds its affirmation, its images, its audio, its notes and its own counter.</div>
     <div style="margin-top:14px"><button class="btn" data-act="newGoal">Create your first goal</button></div>
     <div style="margin-top:8px"><button class="btn ghost" data-act="nav" data-k="proof">What came true</button></div>
-    <div style="margin-top:8px"><button class="btn ghost" data-act="nav" data-k="wants">What I want</button></div></div>`;
+    <div style="margin-top:8px"><button class="btn ghost" data-act="nav" data-k="wants">What I want</button></div><div style="margin-top:8px"><button class="btn ghost" data-act="nav" data-k="angels">Angel numbers</button></div></div>`;
   return `<h1>Goals</h1><p class="sub">${openGoals().length} ${openGoals().length===1?'intention open':'intentions open'}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="btn small ghost" data-act="nav" data-k="proof">Proof · what came true</button><button class="btn small ghost" data-act="nav" data-k="wants">What I want</button><button class="btn small ghost" data-act="nav" data-k="angels">Angel numbers</button></div>
     ${openGoals().map(g=>`<div class="card tight" data-act="openGoal" data-id="${g.id}" style="cursor:pointer">
@@ -3499,16 +3499,16 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   },true);
   function chip(){
     try{
-      var rows=document.querySelectorAll('#view div');
-      for(var i=0;i<rows.length;i++){
-        var r=rows[i];
-        if(r.children.length===2 && /What I want/i.test(r.children[1].textContent||'') && !document.getElementById('angChip')){
-          var b=document.createElement('button');
-          b.className='btn small ghost'; b.id='angChip'; b.type='button'; b.textContent='Angel numbers';
-          b.onclick=function(){ nav('angels'); };
-          r.appendChild(b); return;
-        }
-      }
+      if(typeof view!=='undefined' && view!=='goals') return;
+      var v=document.getElementById('view'); if(!v) return;
+      if(document.getElementById('angChip')) return;
+      var w=v.querySelector('button[data-k="wants"]');
+      if(!w||!w.parentNode) return;
+      var b=document.createElement('button');
+      b.className=w.className; b.id='angChip'; b.type='button';
+      b.setAttribute('data-act','nav'); b.setAttribute('data-k','angels');
+      b.textContent='Angel numbers';
+      w.parentNode.insertBefore(b,w.nextSibling);
     }catch(e){}
   }
   document.addEventListener('DOMContentLoaded',function(){
