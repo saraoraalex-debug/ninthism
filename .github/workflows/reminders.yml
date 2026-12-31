@@ -1,0 +1,24 @@
+name: Ninthism reminders
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ninthism-reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Send the reminders that are due
+        env:
+          FCM_SA_JSON: ${{ secrets.FCM_SA_JSON }}
+        run: node send-reminders.mjs
