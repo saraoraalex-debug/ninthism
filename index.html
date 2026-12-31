@@ -4185,7 +4185,7 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
     root.setAttribute('lang',l);
     root.setAttribute('dir', l==='ar'?'rtl':'ltr');
     document.body.setAttribute('data-lang',l);
-    var p=document.getElementById('langPill'); if(p) p.textContent=nameOf(l);
+    var p=document.getElementById('langPill'); if(p) p.textContent=(l==='ar'?'AR':'EN');
     translateAll();
   }
   function nameOf(l){ for(var i=0;i<LANGS.length;i++) if(LANGS[i][0]===l) return LANGS[i][1]; return 'English'; }
@@ -4218,13 +4218,15 @@ updateSleepLeft();if('serviceWorker' in navigator){ navigator.serviceWorker.regi
   var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   function addPill(){
     if(document.getElementById('langPill')) return;
-    var bar=document.querySelector('.top-actions'); if(!bar) return;
+    var brand=document.querySelector('.brand'); if(!brand||!brand.parentNode) return;
     var b=document.createElement('button');
-    b.id='langPill'; b.className='icon-btn'; b.type='button';
+    b.id='langPill'; b.type='button';
     b.setAttribute('data-act','langSheet');
-    b.title='Language'; b.textContent=nameOf(lang());
+    b.title='Language';
+    b.textContent=(lang()==='ar'?'AR':'EN');
+    b.style.cssText='width:auto;min-width:0;padding:0 9px;height:26px;border-radius:999px;font-family:inherit;font-size:11px;letter-spacing:.06em;cursor:pointer;border:1px solid rgba(90,60,120,.28);background:rgba(255,255,255,.55);color:inherit;vertical-align:middle;margin-left:8px';
     b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); openLangSheet(); });
-    bar.insertBefore(b, bar.firstChild);
+    brand.parentNode.insertBefore(b, brand.nextSibling);
   }
   function boot(){
     addPill();
