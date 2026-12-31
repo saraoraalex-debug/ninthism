@@ -20,15 +20,33 @@
       return c;
     }catch(e){ return null; }
   }
+  function appState(){
+    try{ if(window.S && typeof window.S==='object') return window.S; }catch(e){}
+    try{ var s=(0,eval)('S'); if(s && typeof s==='object') return s; }catch(e){}
+    try{ var raw=localStorage.getItem('ninthism.v1'); if(raw) return JSON.parse(raw); }catch(e){}
+    return null;
+  }
+  function appSave(){
+    try{ var f=(0,eval)('save'); if(typeof f==='function') return f; }catch(e){}
+    try{ if(typeof window.save==='function') return window.save; }catch(e){}
+    return null;
+  }
+  var lastRaw=null;
+  function rawNow(){ try{ return localStorage.getItem('ninthism.v1')||''; }catch(e){ return ''; } }
+  function watchLocal(){
+    var r=rawNow();
+    if(lastRaw===null){ lastRaw=r; return; }
+    if(r!==lastRaw){ lastRaw=r; if(user) schedulePush(); }
+  }
   function docRef(){ return db.collection('users').doc(user.uid); }
   function push(){
     if(!user||!db||pushing) return;
-    var payload=strip(window.S);
+    var payload=strip(appState());
     if(!payload){ err='could not read your data'; paintCard(); return; }
     pushing=true;
     var now=Date.now();
     docRef().set({state:JSON.stringify(payload),updatedAt:now,app:'ninthism',v:1}).then(function(){
-      pushing=false; lastSync=now; setLocalStamp(now); paintCard();
+      pushing=false; lastSync=now; setLocalStamp(now); lastRaw=rawNow(); paintCard();
     }).catch(function(e){
       pushing=false; err=String(e&&e.code||e&&e.message||e); paintCard();
     });
@@ -47,9 +65,10 @@
       if(remote&&remote.state&&(+remote.updatedAt||0)>localAt){
         try{
           var data=JSON.parse(remote.state);
-          Object.keys(data).forEach(function(k){ try{ window.S[k]=data[k]; }catch(e){} });
-          try{ localStorage.setItem('ninthism.v1',JSON.stringify(window.S)); }catch(e){}
-          setLocalStamp(+remote.updatedAt||Date.now());
+          var st=appState();
+          if(st){ Object.keys(data).forEach(function(k){ try{ st[k]=data[k]; }catch(e){} }); try{ localStorage.setItem('ninthism.v1',JSON.stringify(st)); }catch(e){} }
+          else { try{ localStorage.setItem('ninthism.v1',JSON.stringify(data)); }catch(e){} }
+          setLocalStamp(+remote.updatedAt||Date.now()); lastRaw=rawNow();
           lastSync=Date.now();
           try{ render(); }catch(e){}
         }catch(e){ err='could not read the copy on the server'; }
@@ -69,11 +88,13 @@
   }
   function hookSave(){
     try{
-      var orig=window.save;
+      var orig=appSave();
       if(typeof orig!=='function'||orig.__fbHooked) return;
       var wrapped=function(){ var r=orig.apply(null,arguments); try{ setLocalStamp(Date.now()); }catch(e){} schedulePush(); return r; };
       wrapped.__fbHooked=true;
-      window.save=wrapped;
+      window.__fbWrapped=wrapped;
+      try{ window.save=wrapped; }catch(e){}
+      try{ (0,eval)('save = window.__fbWrapped'); }catch(e){}
     }catch(e){}
   }
   function load(src){
@@ -96,6 +117,7 @@
         try{ db.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
         hookSave();
         auth.onAuthStateChanged(function(u){ onUser(u); });
+        setInterval(watchLocal,15000);
       }catch(e){ err=String(e&&e.message||e); }
       paintCard();
     }).catch(function(e){ err='could not reach the account service'; paintCard(); });
